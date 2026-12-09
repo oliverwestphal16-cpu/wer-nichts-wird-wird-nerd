@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wer nichts wird, wird Nerd</title>
+<meta name="description" content="Themenlisten zum Suchen und Abhaken">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nerd">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6f8; --surface: #ffffff; --text: #1b1f23; --muted: #6b7280; --line: #e1e5ea;
+  --accent: #2563eb; --accent-text: #ffffff; --green: #15803d; --green-bg: #e6f6ec; --green-line: #86d4a3;
+  --danger: #dc2626; --hover: #eef1f5; --shadow: 0 6px 24px rgba(0,0,0,.18);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --surface: #1a1f25; --text: #e6e9ec; --muted: #98a2ad; --line: #2b323b;
+    --accent: #6ea0ff; --accent-text: #0b1220; --green: #4ade80; --green-bg: #15301f; --green-line: #2f6b47;
+    --danger: #f87171; --hover: #232a32; --shadow: 0 6px 24px rgba(0,0,0,.6);
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100dvh; display: flex; flex-direction: column; }
+header.top {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+  padding-top: max(10px, env(safe-area-inset-top));
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+header.top h1 { font-size: 18px; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-btn {
+  border: 0; background: transparent; width: 40px; height: 40px; border-radius: 10px;
+  font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; color: var(--muted);
+}
+.icon-btn:hover { background: var(--hover); color: var(--text); }
+.menu-wrap { position: relative; }
+.menu {
+  position: absolute; right: 0; top: 44px; z-index: 20; min-width: 250px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+}
+.menu[hidden] { display: none; }
+.menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 8px; }
+.menu button:hover { background: var(--hover); }
+.menu button.danger { color: var(--danger); }
+
+#warn { background: #fde68a; color: #422006; padding: 8px 14px; font-size: 14px; }
+#warn[hidden] { display: none; }
+
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 320px 1fr; }
+.side { border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
+.side-add { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
+.side-add input { flex: 1; min-width: 0; }
+.topics { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; }
+.topic-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: transparent;
+  padding: 12px; border-radius: 10px; min-height: 48px;
+}
+.topic-item:hover { background: var(--hover); }
+.topic-item.active { background: var(--hover); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.topic-item .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.counter { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.counter.all { color: var(--green); font-weight: 600; }
+.hint { color: var(--muted); padding: 16px; font-size: 15px; }
+
+.main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#topicView { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+#empty { padding: 32px 20px; color: var(--muted); }
+.topic-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 4px; }
+#back { display: none; }
+#topicName { flex: 1; min-width: 0; margin: 0; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; cursor: text; border-radius: 6px; }
+#topicName:hover { background: var(--hover); }
+
+input[type=text], input:not([type]), textarea {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0;
+}
+input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.add-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 8px 14px 4px; }
+.add-form #noteIn { grid-column: 1 / -1; font-size: 14px; padding: 8px 12px; }
+.btn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 14px; min-height: 42px;
+}
+.btn:hover:not(:disabled) { background: var(--hover); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+.btn.danger { background: var(--danger); color: #fff; border-color: transparent; }
+.opts { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px 8px; flex-wrap: wrap; }
+.opts label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.opts input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--green); }
+.opts .btn { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+
+.entries { list-style: none; margin: 0; padding: 0 14px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.entry {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px 10px 10px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.entry.done { background: var(--green-bg); border-color: var(--green-line); }
+.entry.flash { animation: flash 1.4s ease-out; }
+@keyframes flash { 0%,40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+.check {
+  flex: none; width: 30px; height: 30px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--muted); background: transparent;
+  display: inline-flex; align-items: center; justify-content: center; color: transparent; font-size: 16px; font-weight: 700; padding: 0;
+}
+.check:hover { border-color: var(--green); }
+.entry.done .check { background: var(--green); border-color: var(--green); color: #fff; }
+.entry .body { flex: 1; min-width: 0; }
+.entry .title { cursor: text; overflow-wrap: anywhere; border-radius: 6px; padding: 2px 4px; margin: -2px -4px; }
+.entry .title:hover, .entry .note:hover { background: var(--hover); }
+.entry.done .title { color: var(--green); font-weight: 500; }
+.entry .note {
+  font-size: 13px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
+  border-radius: 6px; padding: 2px 4px; margin: 2px -4px -2px;
+}
+.entry .note.empty { opacity: .55; font-style: italic; }
+.entry.done .note { color: var(--green); opacity: .85; }
+.entry .note a { color: var(--accent); }
+.entry.done .note a { color: inherit; text-decoration: underline; }
+.tick { flex: none; color: var(--green); font-weight: 700; font-size: 20px; line-height: 30px; width: 24px; text-align: center; }
+.del { flex: none; width: 34px; height: 34px; font-size: 20px; }
+.del:hover { color: var(--danger); }
+input.inline, textarea.inline { width: 100%; padding: 4px 6px; border-radius: 6px; }
+textarea.inline { font-size: 13px; resize: none; display: block; overflow: hidden; line-height: 1.4; }
+#topicName input.inline { font-size: 22px; font-weight: 700; }
+
+dialog { border: 0; border-radius: 14px; padding: 20px; max-width: min(440px, calc(100vw - 32px)); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog h3 { margin: 0 0 8px; font-size: 18px; }
+dialog p { margin: 0 0 16px; color: var(--muted); white-space: pre-line; }
+dialog .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+dialog .actions .extra { margin-right: auto; }
+
+.toasts { position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 50; }
+.toast { pointer-events: auto; background: #20262d; color: #f1f3f5; padding: 10px 14px; border-radius: 10px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: center; max-width: calc(100vw - 32px); }
+.toast button { border: 0; background: transparent; color: #8ab4ff; font-weight: 600; padding: 4px 6px; }
+
+@media (max-width: 700px) {
+  .layout { grid-template-columns: 1fr; }
+  .app[data-view="topics"] .main { display: none; }
+  .app[data-view="entries"] .side { display: none; }
+  .side { border-right: 0; }
+  #back { display: inline-flex; }
+  #topicName { font-size: 20px; }
+  .topic-head { padding-left: 6px; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-view="topics">
+  <header class="top">
+    <h1>Wer nichts wird, wird Nerd</h1>
+    <div class="menu-wrap">
+      <button class="icon-btn" id="menuBtn" aria-label="Menü" aria-haspopup="true" aria-expanded="false">⋯</button>
+      <div class="menu" id="menu" hidden>
+        <button id="mExport">Daten exportieren (JSON)</button>
+        <button id="mImport">Daten importieren (JSON) …</button>
+        <button id="mReset" class="danger">Auf Startdaten zurücksetzen …</button>
+      </div>
+    </div>
+  </header>
+  <div id="warn" hidden>Speichern im Browser ist nicht möglich. Änderungen gehen beim Schließen verloren. Bitte exportieren.</div>
+  <div class="layout">
+    <nav class="side" aria-label="Themen">
+      <form class="side-add" id="topicForm" autocomplete="off">
+        <input type="text" id="topicIn" placeholder="Neues Thema …" maxlength="80" aria-label="Neues Thema">
+        <button class="btn primary" type="submit" aria-label="Thema anlegen">＋</button>
+      </form>
+      <ul class="topics" id="topics"></ul>
+    </nav>
+    <main class="main">
+      <div id="empty" hidden>Lege links ein Thema an.</div>
+      <div id="topicView" hidden>
+        <div class="topic-head">
+          <button class="icon-btn" id="back" aria-label="Zurück zu den Themen">‹</button>
+          <h2 id="topicName" tabindex="0" title="Zum Umbenennen anklicken"></h2>
+          <span class="counter" id="topicCount"></span>
+          <button class="icon-btn" id="delTopic" aria-label="Thema löschen" title="Thema löschen">🗑</button>
+        </div>
+        <form class="add-form" id="addForm" autocomplete="off">
+          <input type="text" id="titleIn" placeholder="Suchen oder neuen Eintrag anlegen …" maxlength="200" aria-label="Suchen oder neuen Eintrag anlegen" enterkeyhint="done">
+          <button class="btn primary" type="submit" aria-label="Eintrag anlegen">＋</button>
+          <input type="text" id="noteIn" placeholder="Notiz (optional)" maxlength="2000" aria-label="Notiz für neuen Eintrag">
+        </form>
+        <div class="opts">
+          <label><input type="checkbox" id="onlyDone"> Nur Abgehakte</label>
+          <button class="btn" id="resetChecks">Alle Haken zurücksetzen</button>
+        </div>
+        <ul class="entries" id="list"></ul>
+      </div>
+    </main>
+  </div>
+</div>
+<dialog id="dlg"><h3 id="dlgTitle"></h3><p id="dlgText"></p><div class="actions" id="dlgActions"></div></dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<input type="file" id="file" accept="application/json,.json" hidden>
+<noscript>Diese App braucht JavaScript.</noscript>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Startdaten (nur beim ersten Start geladen, solange im Browser noch nichts gespeichert ist) ---------- */
+const SEED = {
+  topics: [
+    {
+      name: "Avengers Endgame Endkampf, beteiligte Charaktere",
+      entries: [
+        {"title":"Tony Stark / Iron Man"},
+        {"title":"Steve Rogers / Captain America"},
+        {"title":"Thor"},
+        {"title":"Bruce Banner / Professor Hulk"},
+        {"title":"Clint Barton / Hawkeye"},
+        {"title":"James \"Rhodey\" Rhodes / War Machine"},
+        {"title":"Scott Lang / Ant-Man"},
+        {"title":"Rocket"},
+        {"title":"Nebula"},
+        {"title":"Carol Danvers / Captain Marvel"},
+        {"title":"Pepper Potts / Rescue"},
+        {"title":"Hope van Dyne / Wasp"},
+        {"title":"Sam Wilson / Falcon"},
+        {"title":"Bucky Barnes / Winter Soldier"},
+        {"title":"Wanda Maximoff / Scarlet Witch"},
+        {"title":"Peter Parker / Spider-Man"},
+        {"title":"T'Challa / Black Panther"},
+        {"title":"Shuri"},
+        {"title":"Okoye"},
+        {"title":"M'Baku"},
+        {"title":"Stephen Strange / Doctor Strange"},
+        {"title":"Wong"},
+        {"title":"Peter Quill / Star-Lord"},
+        {"title":"Gamora (2014)"},
+        {"title":"Drax der Zerstörer"},
+        {"title":"Mantis"},
+        {"title":"Groot"},
+        {"title":"Walküre (Valkyrie)"},
+        {"title":"Korg"},
+        {"title":"Miek"},
+        {"title":"Kraglin Obfonteri"},
+        {"title":"Howard the Duck"},
+        {"title":"Thanos"},
+        {"title":"Ebony Maw"},
+        {"title":"Cull Obsidian"},
+        {"title":"Proxima Midnight"},
+        {"title":"Corvus Glaive"},
+        {"title":"Nebula (2014)"}
+      ]
+    },
+    {
+      name: "Deutsche Hunderassen",
+      entries: [
+        {"title":"Affenpinscher"},
+        {"title":"Altdeutscher Hütehund"},
+        {"title":"Bayerischer Gebirgsschweißhund"},
+        {"title":"Biewer Terrier"},
+        {"title":"Boxer"},
+        {"title":"Dackel"},
+        {"title":"Deutsch Drahthaar"},
+        {"title":"Deutsch Kurzhaar"},
+        {"title":"Deutsch Langhaar"},
+        {"title":"Deutsch Stichelhaar"},
+        {"title":"Deutsche Bracke"},
+        {"title":"Deutsche Dogge"},
+        {"title":"Deutscher Jagdterrier"},
+        {"title":"Deutscher Pinscher"},
+        {"title":"Deutscher Schäferhund"},
+        {"title":"Deutscher Spitz"},
+        {"title":"Deutscher Wachtelhund"},
+        {"title":"Dobermann"},
+        {"title":"Elo"},
+        {"title":"Eurasier"},
+        {"title":"Großer Münsterländer"},
+        {"title":"Hannoverscher Schweißhund"},
+        {"title":"Hovawart"},
+        {"title":"Kleiner Münsterländer"},
+        {"title":"Kromfohrländer"},
+        {"title":"Landseer"},
+        {"title":"Leonberger"},
+        {"title":"Pudelpointer"},
+        {"title":"Riesenschnauzer"},
+        {"title":"Rottweiler"},
+        {"title":"Schnauzer"},
+        {"title":"Weimaraner"},
+        {"title":"Westfälische Dachsbracke"},
+        {"title":"Zwergpinscher"},
+        {"title":"Zwergschnauzer"}
+      ]
+    },
+    {
+      name: "Nudelsorten",
+      entries: [
+        {"title":"Spaghetti"},
+        {"title":"Spaghettini"},
+        {"title":"Spaghettoni"},
+        {"title":"Bucatini"},
+        {"title":"Perciatelli"},
+        {"title":"Capellini"},
+        {"title":"Vermicelli"},
+        {"title":"Linguine"},
+        {"title":"Bavette"},
+        {"title":"Fettuccine"},
+        {"title":"Tagliatelle"},
+        {"title":"Tagliolini"},
+        {"title":"Pappardelle"},
+        {"title":"Mafaldine"},
+        {"title":"Pici"},
+        {"title":"Bigoli"},
+        {"title":"Fusilli"},
+        {"title":"Eliche"},
+        {"title":"Spirelli"},
+        {"title":"Penne"},
+        {"title":"Penne Rigate"},
+        {"title":"Penne Lisce"},
+        {"title":"Pennoni"},
+        {"title":"Rigatoni"},
+        {"title":"Tortiglioni"},
+        {"title":"Maccheroni"},
+        {"title":"Paccheri"},
+        {"title":"Calamarata"},
+        {"title":"Mezze Maniche"},
+        {"title":"Canestrini"},
+        {"title":"Chifferi"},
+        {"title":"Cornetti"},
+        {"title":"Ditalini"},
+        {"title":"Ditaloni"},
+        {"title":"Garganelli"},
+        {"title":"Sedani"},
+        {"title":"Ziti"},
+        {"title":"Farfalle"},
+        {"title":"Farfalle Tondu"},
+        {"title":"Orecchiette"},
+        {"title":"Conchiglie"},
+        {"title":"Conchiglioni"},
+        {"title":"Lumache"},
+        {"title":"Lumaconi"},
+        {"title":"Cavatappi"},
+        {"title":"Cellentani"},
+        {"title":"Gemelli"},
+        {"title":"Strozzapreti"},
+        {"title":"Trofie"},
+        {"title":"Casarecce"},
+        {"title":"Cavatelli"},
+        {"title":"Malloreddus"},
+        {"title":"Radiatori"},
+        {"title":"Ruote"},
+        {"title":"Gramigna"},
+        {"title":"Gnocchi"},
+        {"title":"Chicche"},
+        {"title":"Passatelli"},
+        {"title":"Spätzle"},
+        {"title":"Knöpfle"},
+        {"title":"Schupfnudeln"},
+        {"title":"Maultaschen"},
+        {"title":"Bandnudeln"},
+        {"title":"Suppennudeln"},
+        {"title":"Lasagne"},
+        {"title":"Cannelloni"},
+        {"title":"Ravioli"},
+        {"title":"Tortellini"},
+        {"title":"Tortelloni"},
+        {"title":"Agnolotti"},
+        {"title":"Cappelletti"},
+        {"title":"Mezzelune"},
+        {"title":"Panzerotti"},
+        {"title":"Fagottini"},
+        {"title":"Culurgiones"},
+        {"title":"Orzo"},
+        {"title":"Fregola"},
+        {"title":"Stelline"},
+        {"title":"Acini di Pepe"},
+        {"title":"Anellini"},
+        {"title":"Quadrucci"},
+        {"title":"Udon"},
+        {"title":"Ramen"},
+        {"title":"Soba"},
+        {"title":"Somen"},
+        {"title":"Glasnudeln"},
+        {"title":"Reisnudeln"},
+        {"title":"Mie-Nudeln"},
+        {"title":"Wonton-Nudeln"},
+        {"title":"Shirataki-Nudeln"}
+      ]
+    },
+    {
+      name: "Weltfussballer",
+      entries: [
+        {"title":"Lionel Messi","note":"8× (2009, 2010, 2011, 2012, 2015, 2019, 2022, 2023)"},
+        {"title":"Cristiano Ronaldo","note":"5× (2008, 2013, 2014, 2016, 2017)"},
+        {"title":"Ronaldo","note":"3× (1996, 1997, 2002)"},
+        {"title":"Zinédine Zidane","note":"3× (1998, 2000, 2003)"},
+        {"title":"Ronaldinho","note":"2× (2004, 2005)"},
+        {"title":"Robert Lewandowski","note":"2× (2020, 2021)"},
+        {"title":"Lothar Matthäus","note":"1× (1991)"},
+        {"title":"Marco van Basten","note":"1× (1992)"},
+        {"title":"Roberto Baggio","note":"1× (1993)"},
+        {"title":"Romário","note":"1× (1994)"},
+        {"title":"George Weah","note":"1× (1995)"},
+        {"title":"Rivaldo","note":"1× (1999)"},
+        {"title":"Luís Figo","note":"1× (2001)"},
+        {"title":"Fabio Cannavaro","note":"1× (2006)"},
+        {"title":"Kaká","note":"1× (2007)"},
+        {"title":"Luka Modrić","note":"1× (2018)"},
+        {"title":"Vinícius Júnior","note":"1× (2024)"},
+        {"title":"Ousmane Dembélé","note":"1× (2025)"}
+      ]
+    },
+    {
+      name: "#1 Songs in Deutschland, 10+ Wochen",
+      entries: [
+        {"title":"Mariah Carey – All I Want for Christmas Is You","note":"22 Wochen"},
+        {"title":"Caterina Valente & Orchester Mike Firestone – Ganz Paris träumt von der Liebe","note":"21 Wochen"},
+        {"title":"Freddy Quinn – Heimweh","note":"21 Wochen"},
+        {"title":"Margot Eskens – Cindy, oh Cindy","note":"21 Wochen"},
+        {"title":"Udo Lindenberg & Apache 207 – Komet","note":"21 Wochen"},
+        {"title":"Freddy Quinn – Die Gitarre und das Meer","note":"17 Wochen"},
+        {"title":"Boney M. – Rivers of Babylon","note":"17 Wochen"},
+        {"title":"Luis Fonsi feat. Daddy Yankee – Despacito","note":"17 Wochen"},
+        {"title":"Matthias Reim – Verdammt, ich lieb' Dich","note":"16 Wochen"},
+        {"title":"Nini Rosso – Il Silenzio (Abschiedsmelodie)","note":"15 Wochen"},
+        {"title":"Danyel Gérard – Butterfly","note":"15 Wochen"},
+        {"title":"Ed Sheeran – Shape of You","note":"15 Wochen"},
+        {"title":"Miguel Ríos – A Song of Joy","note":"14 Wochen"},
+        {"title":"O-Zone – Dragostea din tei","note":"14 Wochen"},
+        {"title":"Friedel Hensch & Die Cyprys – Heideröslein","note":"13 Wochen"},
+        {"title":"Harry Belafonte – Banana Boat (Day-O)","note":"13 Wochen"},
+        {"title":"Mitch Miller & His Orchestra and Chorus – March from the River Kwai and Colonel Bogey","note":"13 Wochen"},
+        {"title":"Billy Vaughn & Orchestra – Sail Along Silv'ry Moon","note":"13 Wochen"},
+        {"title":"Billy Vaughn & Orchestra – La Paloma","note":"13 Wochen"},
+        {"title":"Rocco Granata / Will Brandes – Marina","note":"13 Wochen"},
+        {"title":"Caterina Valente / Lale Andersen / Melina Mercouri – Ein Schiff wird kommen","note":"13 Wochen"},
+        {"title":"Billy Vaughn & Orchestra / The String-A-Longs / Trio Kolenka – Wheels / Vier Schimmel, ein Wagen","note":"13 Wochen"},
+        {"title":"Rex Gildo / Pat Boone – Speedy Gonzales (Kleiner Gonzales)","note":"13 Wochen"},
+        {"title":"Siw Malmkvist – Liebeskummer lohnt sich nicht","note":"13 Wochen"},
+        {"title":"Tom Jones – Delilah","note":"13 Wochen"},
+        {"title":"Lobo – I'd Love You to Want Me","note":"13 Wochen"},
+        {"title":"George Baker Selection – Paloma Blanca","note":"13 Wochen"},
+        {"title":"U 96 – Das Boot","note":"13 Wochen"},
+        {"title":"Andrea Bocelli & Sarah Brightman – Time to Say Goodbye","note":"13 Wochen"},
+        {"title":"Céline Dion – My Heart Will Go On","note":"13 Wochen"},
+        {"title":"Lady Gaga – Poker Face","note":"13 Wochen"},
+        {"title":"Taylor Swift – The Fate of Ophelia","note":"13 Wochen"},
+        {"title":"Burna Boy & Shakira – Dai Dai","note":"13 Wochen"},
+        {"title":"Fred Bertelmann – Der lachende Vagabund","note":"12 Wochen"},
+        {"title":"Blue Diamonds – Ramona","note":"12 Wochen"},
+        {"title":"Freddy Quinn – Junge, komm bald wieder","note":"12 Wochen"},
+        {"title":"Boney M. – Daddy Cool","note":"12 Wochen"},
+        {"title":"Inner Circle – Sweat (A La La La La Long)","note":"12 Wochen"},
+        {"title":"Israel Kamakawiwoʻole – Somewhere over the Rainbow / What a Wonderful World","note":"12 Wochen"},
+        {"title":"Rag 'n' Bone Man – Human","note":"12 Wochen"},
+        {"title":"Petula Clark – Downtown","note":"11 Wochen"},
+        {"title":"Village People – Y.M.C.A.","note":"11 Wochen"},
+        {"title":"F. R. David – Words","note":"11 Wochen"},
+        {"title":"Sinéad O'Connor – Nothing Compares 2 U","note":"11 Wochen"},
+        {"title":"Enigma – Sadeness (Part I)","note":"11 Wochen"},
+        {"title":"Scorpions – Wind of Change","note":"11 Wochen"},
+        {"title":"Vangelis – Conquest of Paradise","note":"11 Wochen"},
+        {"title":"Puff Daddy, Faith Evans & 112 – I'll Be Missing You","note":"11 Wochen"},
+        {"title":"Lou Bega – Mambo No. 5 (A Little Bit of…)","note":"11 Wochen"},
+        {"title":"Shakira – Whenever, Wherever","note":"11 Wochen"},
+        {"title":"DJ Ötzi & Nik P. – Ein Stern (… der deinen Namen trägt)","note":"11 Wochen"},
+        {"title":"Adele – Hello","note":"11 Wochen"},
+        {"title":"Dynoro & Gigi D'Agostino – In My Mind","note":"11 Wochen"},
+        {"title":"Linkin Park – The Emptiness Machine","note":"11 Wochen"},
+        {"title":"Wham! – Last Christmas","note":"11 Wochen"},
+        {"title":"George Harrison – My Sweet Lord","note":"10 Wochen"},
+        {"title":"Pop Tops – Mamy Blue","note":"10 Wochen"},
+        {"title":"Gilbert O'Sullivan – Get Down","note":"10 Wochen"},
+        {"title":"George McCrae – Rock Your Baby","note":"10 Wochen"},
+        {"title":"Wings – Mull of Kintyre","note":"10 Wochen"},
+        {"title":"Lipps, Inc. – Funkytown","note":"10 Wochen"},
+        {"title":"Bobby McFerrin – Don't Worry, Be Happy","note":"10 Wochen"},
+        {"title":"Kaoma – Lambada","note":"10 Wochen"},
+        {"title":"Phil Collins – Another Day in Paradise","note":"10 Wochen"},
+        {"title":"Salt 'n' Pepa – Let's Talk About Sex","note":"10 Wochen"},
+        {"title":"Snap! – Rhythm Is a Dancer","note":"10 Wochen"},
+        {"title":"4 Non Blondes – What's Up?","note":"10 Wochen"},
+        {"title":"Rednex – Cotton Eye Joe","note":"10 Wochen"},
+        {"title":"Schnappi – Schnappi, das kleine Krokodil","note":"10 Wochen"},
+        {"title":"Michel Teló – Ai Se Eu Te Pego!","note":"10 Wochen"},
+        {"title":"Rihanna – Diamonds","note":"10 Wochen"},
+        {"title":"Avicii & Aloe Blacc – Wake Me Up","note":"10 Wochen"},
+        {"title":"Alan Walker feat. Iselin Solheim – Faded","note":"10 Wochen"},
+        {"title":"Imany / Filatov & Karas – Don't Be So Shy (Filatov & Karas Remix)","note":"10 Wochen"},
+        {"title":"Ed Sheeran – Perfect","note":"10 Wochen"},
+        {"title":"Tones and I – Dance Monkey","note":"10 Wochen"},
+        {"title":"The Weeknd – Blinding Lights","note":"10 Wochen"},
+        {"title":"Nathan Evans – Wellerman","note":"10 Wochen"}
+      ]
+    },
+    {
+      name: "Gewinner, Oscars Bester Film",
+      entries: [
+        {"title":"Wings (Flügel aus Stahl)","note":"1929"},
+        {"title":"The Broadway Melody","note":"1930 (April)"},
+        {"title":"All Quiet on the Western Front (Im Westen nichts Neues)","note":"1930 (November)"},
+        {"title":"Cimarron (Pioniere des wilden Westens)","note":"1931"},
+        {"title":"Grand Hotel (Menschen im Hotel)","note":"1932"},
+        {"title":"Cavalcade (Kavalkade)","note":"1934"},
+        {"title":"It Happened One Night (Es geschah in einer Nacht)","note":"1935"},
+        {"title":"Mutiny on the Bounty (Meuterei auf der Bounty)","note":"1936"},
+        {"title":"The Great Ziegfeld (Der große Ziegfeld)","note":"1937"},
+        {"title":"The Life of Emile Zola (Das Leben des Emile Zola)","note":"1938"},
+        {"title":"You Can't Take It with You (Lebenskünstler sind glücklicher)","note":"1939"},
+        {"title":"Gone with the Wind (Vom Winde verweht)","note":"1940"},
+        {"title":"Rebecca","note":"1941"},
+        {"title":"How Green Was My Valley (Schlagende Wetter)","note":"1942"},
+        {"title":"Mrs. Miniver","note":"1943"},
+        {"title":"Casablanca","note":"1944"},
+        {"title":"Going My Way (Der Weg zum Glück)","note":"1945"},
+        {"title":"The Lost Weekend (Das verlorene Wochenende)","note":"1946"},
+        {"title":"The Best Years of Our Lives (Die besten Jahre unseres Lebens)","note":"1947"},
+        {"title":"Gentleman's Agreement (Tabu der Gerechten)","note":"1948"},
+        {"title":"Hamlet","note":"1949"},
+        {"title":"All the King's Men (Der Mann, der herrschen wollte)","note":"1950"},
+        {"title":"All About Eve (Alles über Eva)","note":"1951"},
+        {"title":"An American in Paris (Ein Amerikaner in Paris)","note":"1952"},
+        {"title":"The Greatest Show on Earth (Die größte Schau der Welt)","note":"1953"},
+        {"title":"From Here to Eternity (Verdammt in alle Ewigkeit)","note":"1954"},
+        {"title":"On the Waterfront (Die Faust im Nacken)","note":"1955"},
+        {"title":"Marty","note":"1956"},
+        {"title":"Around the World in 80 Days (In 80 Tagen um die Welt)","note":"1957"},
+        {"title":"The Bridge on the River Kwai (Die Brücke am Kwai)","note":"1958"},
+        {"title":"Gigi","note":"1959"},
+        {"title":"Ben-Hur","note":"1960"},
+        {"title":"The Apartment (Das Appartement)","note":"1961"},
+        {"title":"West Side Story","note":"1962"},
+        {"title":"Lawrence of Arabia (Lawrence von Arabien)","note":"1963"},
+        {"title":"Tom Jones (Tom Jones – Zwischen Bett und Galgen)","note":"1964"},
+        {"title":"My Fair Lady","note":"1965"},
+        {"title":"The Sound of Music (Meine Lieder – meine Träume)","note":"1966"},
+        {"title":"A Man for All Seasons (Ein Mann zu jeder Jahreszeit)","note":"1967"},
+        {"title":"In the Heat of the Night (In der Hitze der Nacht)","note":"1968"},
+        {"title":"Oliver!","note":"1969"},
+        {"title":"Midnight Cowboy (Asphalt-Cowboy)","note":"1970"},
+        {"title":"Patton (Patton – Rebell in Uniform)","note":"1971"},
+        {"title":"The French Connection (Brennpunkt Brooklyn)","note":"1972"},
+        {"title":"The Godfather (Der Pate)","note":"1973"},
+        {"title":"The Sting (Der Clou)","note":"1974"},
+        {"title":"The Godfather Part II (Der Pate Teil II)","note":"1975"},
+        {"title":"One Flew Over the Cuckoo's Nest (Einer flog über das Kuckucksnest)","note":"1976"},
+        {"title":"Rocky","note":"1977"},
+        {"title":"Annie Hall (Der Stadtneurotiker)","note":"1978"},
+        {"title":"The Deer Hunter (Die durch die Hölle gehen)","note":"1979"},
+        {"title":"Kramer vs. Kramer (Kramer gegen Kramer)","note":"1980"},
+        {"title":"Ordinary People (Eine ganz normale Familie)","note":"1981"},
+        {"title":"Chariots of Fire (Die Stunde des Siegers)","note":"1982"},
+        {"title":"Gandhi","note":"1983"},
+        {"title":"Terms of Endearment (Zeit der Zärtlichkeit)","note":"1984"},
+        {"title":"Amadeus","note":"1985"},
+        {"title":"Out of Africa (Jenseits von Afrika)","note":"1986"},
+        {"title":"Platoon","note":"1987"},
+        {"title":"The Last Emperor (Der letzte Kaiser)","note":"1988"},
+        {"title":"Rain Man","note":"1989"},
+        {"title":"Driving Miss Daisy (Miss Daisy und ihr Chauffeur)","note":"1990"},
+        {"title":"Dances with Wolves (Der mit dem Wolf tanzt)","note":"1991"},
+        {"title":"The Silence of the Lambs (Das Schweigen der Lämmer)","note":"1992"},
+        {"title":"Unforgiven (Erbarmungslos)","note":"1993"},
+        {"title":"Schindler's List (Schindlers Liste)","note":"1994"},
+        {"title":"Forrest Gump","note":"1995"},
+        {"title":"Braveheart","note":"1996"},
+        {"title":"The English Patient (Der englische Patient)","note":"1997"},
+        {"title":"Titanic","note":"1998"},
+        {"title":"Shakespeare in Love","note":"1999"},
+        {"title":"American Beauty","note":"2000"},
+        {"title":"Gladiator","note":"2001"},
+        {"title":"A Beautiful Mind (A Beautiful Mind – Genie und Wahnsinn)","note":"2002"},
+        {"title":"Chicago","note":"2003"},
+        {"title":"The Lord of the Rings: The Return of the King (Der Herr der Ringe: Die Rückkehr des Königs)","note":"2004"},
+        {"title":"Million Dollar Baby","note":"2005"},
+        {"title":"Crash (L.A. Crash)","note":"2006"},
+        {"title":"The Departed (Departed – Unter Feinden)","note":"2007"},
+        {"title":"No Country for Old Men","note":"2008"},
+        {"title":"Slumdog Millionaire (Slumdog Millionär)","note":"2009"},
+        {"title":"The Hurt Locker (Tödliches Kommando – The Hurt Locker)","note":"2010"},
+        {"title":"The King's Speech (The King's Speech – Die Rede des Königs)","note":"2011"},
+        {"title":"The Artist","note":"2012"},
+        {"title":"Argo","note":"2013"},
+        {"title":"12 Years a Slave","note":"2014"},
+        {"title":"Birdman or (The Unexpected Virtue of Ignorance)","note":"2015"},
+        {"title":"Spotlight","note":"2016"},
+        {"title":"Moonlight","note":"2017"},
+        {"title":"The Shape of Water (The Shape of Water – Das Flüstern des Wassers)","note":"2018"},
+        {"title":"Green Book (Green Book – Eine besondere Freundschaft)","note":"2019"},
+        {"title":"Parasite","note":"2020"},
+        {"title":"Nomadland","note":"2021"},
+        {"title":"CODA","note":"2022"},
+        {"title":"Everything Everywhere All at Once","note":"2023"},
+        {"title":"Oppenheimer","note":"2024"},
+        {"title":"Anora","note":"2025"}
+      ]
+    },
+    {
+      name: "Rittersport Schokoladen Sorten",
+      entries: [
+        {"title":"Alpenmilch","note":"Bunte Vielfalt"},
+        {"title":"Edel-Vollmilch","note":"Bunte Vielfalt"},
+        {"title":"Halbbitter","note":"Bunte Vielfalt"},
+        {"title":"Joghurt","note":"Bunte Vielfalt"},
+        {"title":"Erdbeer Joghurt","note":"Bunte Vielfalt"},
+        {"title":"Kokos","note":"Bunte Vielfalt"},
+        {"title":"Marzipan","note":"Bunte Vielfalt"},
+        {"title":"Nugat","note":"Bunte Vielfalt"},
+        {"title":"Pfefferminz","note":"Bunte Vielfalt"},
+        {"title":"Rum Trauben Nuss","note":"Bunte Vielfalt"},
+        {"title":"Trauben Nuss","note":"Bunte Vielfalt"},
+        {"title":"Knusperflakes","note":"Bunte Vielfalt"},
+        {"title":"Knusperkeks","note":"Bunte Vielfalt"},
+        {"title":"Keks + Nuss","note":"Bunte Vielfalt"},
+        {"title":"Weiß + Crisp","note":"Bunte Vielfalt"},
+        {"title":"Kakao-Mousse","note":"Bunte Vielfalt"},
+        {"title":"Karamell-Mousse","note":"Bunte Vielfalt"},
+        {"title":"Kaffeesplitter","note":"Bunte Vielfalt"},
+        {"title":"Nuss-Splitter","note":"Bunte Vielfalt"},
+        {"title":"Schoko-Brownie","note":"Bunte Vielfalt"},
+        {"title":"Waffel","note":"Bunte Vielfalt"},
+        {"title":"Voll-Nuss","note":"Nuss-Klasse"},
+        {"title":"Dunkle Voll-Nuss","note":"Nuss-Klasse"},
+        {"title":"Weiße Voll-Nuss","note":"Nuss-Klasse"},
+        {"title":"Ganze Mandel","note":"Nuss-Klasse"},
+        {"title":"Honig Salz Mandel","note":"Nuss-Klasse"},
+        {"title":"Voll Erdnuss","note":"Nuss-Klasse"},
+        {"title":"Dunkle Himbeer Pistazie","note":"Edelkakao Klasse & Weitere Linien"},
+        {"title":"Dunkle Kaffee Mandel","note":"Edelkakao Klasse & Weitere Linien"},
+        {"title":"Spekulatius","note":"Edelkakao Klasse & Weitere Linien · Wintersorte"},
+        {"title":"Vanille Kipferl","note":"Edelkakao Klasse & Weitere Linien · Wintersorte"},
+        {"title":"Gebrannte Mandeln","note":"Edelkakao Klasse & Weitere Linien · Wintersorte"}
+      ]
+    },
+    {
+      name: "30 Meistverkaufte Biermarken Deutschlands",
+      entries: [
+        {"title":"Krombacher","note":"Platz 1 · ca. 5,70 Mio. hl"},
+        {"title":"Veltins","note":"Platz 2 · ca. 3,37 Mio. hl"},
+        {"title":"Bitburger","note":"Platz 3 · ca. 3,30 Mio. hl"},
+        {"title":"Paulaner","note":"Platz 4 · ca. 3,10 Mio. hl · inkl. starkem Exportanteil"},
+        {"title":"Beck's","note":"Platz 5 · ca. 2,50 Mio. hl"},
+        {"title":"Warsteiner","note":"Platz 6 · ca. 2,10 Mio. hl"},
+        {"title":"Oettinger","note":"Platz 7 · ca. 2,00 Mio. hl · reine Kernmarke"},
+        {"title":"Augustiner","note":"Platz 8 · ca. 1,80 Mio. hl"},
+        {"title":"Erdinger","note":"Platz 9 · ca. 1,55 Mio. hl"},
+        {"title":"Hasseröder","note":"Platz 10 · ca. 1,50 Mio. hl"},
+        {"title":"Radeberger","note":"Platz 11 · ca. 1,45 Mio. hl"},
+        {"title":"Mönchshof","note":"Platz 12 · ca. 1,40 Mio. hl"},
+        {"title":"Ur-Krostitzer","note":"Platz 13 · ca. 1,35 Mio. hl"},
+        {"title":"Jever","note":"Platz 14 · ca. 1,30 Mio. hl"},
+        {"title":"Franziskaner","note":"Platz 15 · ca. 1,28 Mio. hl"},
+        {"title":"Köstritzer"},
+        {"title":"Lübzer"},
+        {"title":"Sternburg"},
+        {"title":"König Pilsener"},
+        {"title":"Flensburger"},
+        {"title":"Stuttgarter Hofbräu"},
+        {"title":"Wernesgrüner"},
+        {"title":"Freiberger"},
+        {"title":"Holsten"},
+        {"title":"Astra"},
+        {"title":"Rothaus (Tannenzäpfle)"},
+        {"title":"Berliner Pilsner"},
+        {"title":"Berliner Kindl"},
+        {"title":"Früh Kölsch"},
+        {"title":"Gaffel Kölsch"}
+      ]
+    },
+    {
+      name: "Binnenstaaten",
+      entries: [
+        {"title":"Afghanistan"},
+        {"title":"Andorra"},
+        {"title":"Armenien"},
+        {"title":"Aserbaidschan"},
+        {"title":"Äthiopien"},
+        {"title":"Belarus"},
+        {"title":"Bhutan"},
+        {"title":"Bolivien"},
+        {"title":"Botsuana"},
+        {"title":"Burkina Faso"},
+        {"title":"Burundi"},
+        {"title":"Eswatini"},
+        {"title":"Kasachstan"},
+        {"title":"Kirgisistan"},
+        {"title":"Laos"},
+        {"title":"Lesotho"},
+        {"title":"Liechtenstein"},
+        {"title":"Luxemburg"},
+        {"title":"Malawi"},
+        {"title":"Mali"},
+        {"title":"Moldau"},
+        {"title":"Mongolei"},
+        {"title":"Nepal"},
+        {"title":"Niger"},
+        {"title":"Nordmazedonien"},
+        {"title":"Österreich"},
+        {"title":"Paraguay"},
+        {"title":"Ruanda"},
+        {"title":"Sambia"},
+        {"title":"San Marino"},
+        {"title":"Schweiz"},
+        {"title":"Serbien"},
+        {"title":"Simbabwe"},
+        {"title":"Slowakei"},
+        {"title":"Südsudan"},
+        {"title":"Tadschikistan"},
+        {"title":"Tschad"},
+        {"title":"Tschechien"},
+        {"title":"Turkmenistan"},
+        {"title":"Uganda"},
+        {"title":"Ungarn"},
+        {"title":"Usbekistan"},
+        {"title":"Vatikanstadt"},
+        {"title":"Zentralafrikanische Republik"}
+      ]
+    },
+    {
+      name: "EU Hauptstädte",
+      entries: [
+        {"title":"Brüssel","note":"Belgien"},
+        {"title":"Sofia","note":"Bulgarien"},
+        {"title":"Kopenhagen","note":"Dänemark"},
+        {"title":"Berlin","note":"Deutschland"},
+        {"title":"Tallinn","note":"Estland"},
+        {"title":"Helsinki","note":"Finnland"},
+        {"title":"Paris","note":"Frankreich"},
+        {"title":"Athen","note":"Griechenland"},
+        {"title":"Dublin","note":"Irland"},
+        {"title":"Rom","note":"Italien"},
+        {"title":"Zagreb","note":"Kroatien"},
+        {"title":"Riga","note":"Lettland"},
+        {"title":"Vilnius","note":"Litauen"},
+        {"title":"Luxemburg","note":"Luxemburg"},
+        {"title":"Valletta","note":"Malta"},
+        {"title":"Amsterdam","note":"Niederlande"},
+        {"title":"Wien","note":"Österreich"},
+        {"title":"Warschau","note":"Polen"},
+        {"title":"Lissabon","note":"Portugal"},
+        {"title":"Bukarest","note":"Rumänien"},
+        {"title":"Stockholm","note":"Schweden"},
+        {"title":"Bratislava","note":"Slowakei"},
+        {"title":"Ljubljana","note":"Slowenien"},
+        {"title":"Madrid","note":"Spanien"},
+        {"title":"Prag","note":"Tschechien"},
+        {"title":"Budapest","note":"Ungarn"},
+        {"title":"Nikosia","note":"Zypern"}
+      ]
+    },
+    {
+      name: "Länder der Südhalbkugel (nur)",
+      entries: [
+        {"title":"Angola"},
+        {"title":"Argentinien"},
+        {"title":"Australien"},
+        {"title":"Bolivien"},
+        {"title":"Botswana"},
+        {"title":"Burundi"},
+        {"title":"Chile"},
+        {"title":"Eswatini"},
+        {"title":"Fidschi"},
+        {"title":"Komoren"},
+        {"title":"Lesotho"},
+        {"title":"Madagaskar"},
+        {"title":"Malawi"},
+        {"title":"Mauritius"},
+        {"title":"Mosambik"},
+        {"title":"Namibia"},
+        {"title":"Nauru"},
+        {"title":"Neuseeland"},
+        {"title":"Osttimor (Timor-Leste)"},
+        {"title":"Papua-Neuguinea"},
+        {"title":"Paraguay"},
+        {"title":"Peru"},
+        {"title":"Ruanda"},
+        {"title":"Salomonen"},
+        {"title":"Sambia"},
+        {"title":"Samoa"},
+        {"title":"Seychellen"},
+        {"title":"Simbabwe"},
+        {"title":"Südafrika"},
+        {"title":"Tansania"},
+        {"title":"Tonga"},
+        {"title":"Tuvalu"},
+        {"title":"Uruguay"},
+        {"title":"Vanuatu"}
+      ]
+    },
+    {
+      name: "S-Bahn Station S3",
+      entries: [
+        {"title":"Pinneberg"},
+        {"title":"Thesdorf"},
+        {"title":"Halstenbek"},
+        {"title":"Krupunder"},
+        {"title":"Elbgaustraße"},
+        {"title":"Eidelstedt"},
+        {"title":"Stellingen"},
+        {"title":"Langenfelde"},
+        {"title":"Diebsteich"},
+        {"title":"Altona"},
+        {"title":"Königstraße"},
+        {"title":"Reeperbahn"},
+        {"title":"Landungsbrücken"},
+        {"title":"Stadthausbrücke"},
+        {"title":"Jungfernstieg"},
+        {"title":"Hamburg Hauptbahnhof"},
+        {"title":"Hammerbrook"},
+        {"title":"Elbbrücken"},
+        {"title":"Veddel"},
+        {"title":"Wilhelmsburg"},
+        {"title":"Harburg"},
+        {"title":"Harburg Rathaus"},
+        {"title":"Heimfeld"},
+        {"title":"Neuwiedenthal"},
+        {"title":"Neugraben"}
+      ]
+    },
+    {
+      name: "Top 30 heimische Baumarten",
+      entries: [
+        {"title":"Waldkiefer","note":"Platz 1 · Pinus sylvestris"},
+        {"title":"Gemeine Fichte","note":"Platz 2 · Picea abies"},
+        {"title":"Rotbuche","note":"Platz 3 · Fagus sylvatica"},
+        {"title":"Stieleiche","note":"Platz 4 · Quercus robur"},
+        {"title":"Traubeneiche","note":"Platz 5 · Quercus petraea"},
+        {"title":"Hängebirke / Sandbirke","note":"Platz 6 · Betula pendula"},
+        {"title":"Bergahorn","note":"Platz 7 · Acer pseudoplatanus"},
+        {"title":"Schwarzerle","note":"Platz 8 · Alnus glutinosa"},
+        {"title":"Gemeine Esche","note":"Platz 9 · Fraxinus excelsior"},
+        {"title":"Weißtanne","note":"Platz 10 · Abies alba"},
+        {"title":"Europäische Lärche","note":"Platz 11 · Larix decidua"},
+        {"title":"Hainbuche","note":"Platz 12 · Carpinus betulus"},
+        {"title":"Spitzahorn","note":"Platz 13 · Acer platanoides"},
+        {"title":"Zitterpappel / Espe","note":"Platz 14 · Populus tremula"},
+        {"title":"Moorbirke","note":"Platz 15 · Betula pubescens"},
+        {"title":"Eberesche / Vogelbeere","note":"Platz 16 · Sorbus aucuparia"},
+        {"title":"Salweide","note":"Platz 17 · Salix caprea"},
+        {"title":"Vogelkirsche","note":"Platz 18 · Prunus avium"},
+        {"title":"Winterlinde","note":"Platz 19 · Tilia cordata"},
+        {"title":"Feldahorn","note":"Platz 20 · Acer campestre"},
+        {"title":"Silberweide","note":"Platz 21 · Salix alba"},
+        {"title":"Sommerlinde","note":"Platz 22 · Tilia platyphyllos"},
+        {"title":"Bergulme","note":"Platz 23 · Ulmus glabra"},
+        {"title":"Schwarzpappel","note":"Platz 24 · Populus nigra"},
+        {"title":"Grauerle","note":"Platz 25 · Alnus incana"},
+        {"title":"Flatterulme","note":"Platz 26 · Ulmus laevis"},
+        {"title":"Gewöhnliche Traubenkirsche","note":"Platz 27 · Prunus padus"},
+        {"title":"Elsbeere","note":"Platz 28 · Sorbus torminalis"},
+        {"title":"Wildapfel / Holzapfel","note":"Platz 29 · Malus sylvestris"},
+        {"title":"Europäische Eibe","note":"Platz 30 · Taxus baccata"}
+      ]
+    },
+    {
+      name: "Tennisspieler, 4+ Grand Slam Siege",
+      entries: [
+        {"title":"Novak Đoković","note":"24 Siege"},
+        {"title":"Rafael Nadal","note":"22 Siege"},
+        {"title":"Roger Federer","note":"20 Siege"},
+        {"title":"Pete Sampras","note":"14 Siege"},
+        {"title":"Björn Borg","note":"11 Siege"},
+        {"title":"Jimmy Connors","note":"8 Siege"},
+        {"title":"Ivan Lendl","note":"8 Siege"},
+        {"title":"Andre Agassi","note":"8 Siege"},
+        {"title":"Carlos Alcaraz","note":"7 Siege"},
+        {"title":"John McEnroe","note":"7 Siege"},
+        {"title":"Mats Wilander","note":"7 Siege"},
+        {"title":"Stefan Edberg","note":"6 Siege"},
+        {"title":"Boris Becker","note":"6 Siege"},
+        {"title":"John Newcombe","note":"5 Siege"},
+        {"title":"Jannik Sinner","note":"5 Siege"},
+        {"title":"Rod Laver","note":"5 Siege"},
+        {"title":"Ken Rosewall","note":"4 Siege"},
+        {"title":"Serena Williams","note":"23 Siege"},
+        {"title":"Steffi Graf","note":"22 Siege"},
+        {"title":"Chris Evert","note":"18 Siege"},
+        {"title":"Martina Navrátilová","note":"18 Siege"},
+        {"title":"Margaret Court","note":"11 Siege"},
+        {"title":"Monica Seles","note":"9 Siege"},
+        {"title":"Billie Jean King","note":"8 Siege"},
+        {"title":"Evonne Goolagong Cawley","note":"7 Siege"},
+        {"title":"Justine Henin","note":"7 Siege"},
+        {"title":"Venus Williams","note":"7 Siege"},
+        {"title":"Iga Świątek","note":"6 Siege"},
+        {"title":"Martina Hingis","note":"5 Siege"},
+        {"title":"Maria Sharapova","note":"5 Siege"},
+        {"title":"Hana Mandlíková","note":"4 Siege"},
+        {"title":"Arantxa Sánchez Vicario","note":"4 Siege"},
+        {"title":"Kim Clijsters","note":"4 Siege"},
+        {"title":"Naomi Osaka","note":"4 Siege"}
+      ]
+    },
+    {
+      name: "RTL 2, Serien (90er und 2000er)",
+      entries: [
+        {"title":"Robin Hood","note":"1993"},
+        {"title":"Das Mädchen von der Farm","note":"1993"},
+        {"title":"Die kleine Prinzessin Sara","note":"1993"},
+        {"title":"Wunderbare Pollyanna","note":"1993"},
+        {"title":"Mila Superstar","note":"1993"},
+        {"title":"Die Schatzinsel","note":"1993"},
+        {"title":"Familie Nikolaus","note":"1993"},
+        {"title":"Belle und Sebastian","note":"1993"},
+        {"title":"Eine fröhliche Familie","note":"1994"},
+        {"title":"Rock'n'Roll Kids","note":"1994"},
+        {"title":"Kickers","note":"1994"},
+        {"title":"Hikari - Die kleinen Superstars","note":"1994"},
+        {"title":"Die Kinder vom Berghof","note":"1994"},
+        {"title":"Lady Oscar","note":"1994"},
+        {"title":"Saber Rider & The Star Sheriffs","note":"1994"},
+        {"title":"Frau Pfeffertopf","note":"1994"},
+        {"title":"Peter Pan","note":"1994"},
+        {"title":"Hallo Kurt","note":"1995"},
+        {"title":"Calimero","note":"1995"},
+        {"title":"Rock'n Cop","note":"1995"},
+        {"title":"Z wie Zorro","note":"1995"},
+        {"title":"Noozles","note":"1995"},
+        {"title":"Um die Welt mit Willi Fog","note":"1995"},
+        {"title":"Voltron","note":"1995"},
+        {"title":"Choppy und die Prinzessin","note":"1995"},
+        {"title":"Prinz Arthus","note":"1995"},
+        {"title":"Die tollen Fußballstars","note":"1995"},
+        {"title":"D’Artagnan und die drei Musketiere","note":"1995"},
+        {"title":"Ein Supertrio","note":"1995"},
+        {"title":"Die Macht des Zaubersteins","note":"1996"},
+        {"title":"Missis Jo und ihre fröhliche Familie","note":"1996"},
+        {"title":"Nadine - Stern der Seine","note":"1996"},
+        {"title":"Im Land des Zauberers von Oz","note":"1996"},
+        {"title":"Sailor Moon","note":"1997"},
+        {"title":"In 80 Träumen um die Welt","note":"1997"},
+        {"title":"Ein toller Freund","note":"1998"},
+        {"title":"Abenteuer am Regenbogenteich","note":"1998"},
+        {"title":"Die verrückte Welt von Tic & Tac","note":"1998"},
+        {"title":"Dragon Ball","note":"1999"},
+        {"title":"Pokémon","note":"1999"},
+        {"title":"Die Abenteuer von Tom Sawyer & Huckleberry Finn","note":"2000"},
+        {"title":"Jeannie","note":"2000"},
+        {"title":"Digimon Adventures/Digimon Staffel 1","note":"2000"},
+        {"title":"Der Kater mit den Zauberstiefeln","note":"2000"},
+        {"title":"Monster Rancher","note":"2001"},
+        {"title":"Das Geheimnis von Daddy Langbein","note":"2001"},
+        {"title":"Flint Hammerhead","note":"2001"},
+        {"title":"Digimon Staffel 2","note":"2001"},
+        {"title":"Wedding Peach","note":"2001"},
+        {"title":"Chibi Maruko-Chan","note":"2001"},
+        {"title":"Die singende Familie Trapp","note":"2001"},
+        {"title":"Dragon Ball Z","note":"2001"},
+        {"title":"Jeanne, die Kamikaze-Diebin","note":"2001"},
+        {"title":"DoReMi","note":"2001"},
+        {"title":"Power Stone","note":"2001"},
+        {"title":"Hamtaro","note":"2002"},
+        {"title":"Digimon Tamers","note":"2002"},
+        {"title":"Shin Chan","note":"2002"},
+        {"title":"Detektiv Conan","note":"2002"},
+        {"title":"Ranma 1/2","note":"2002"},
+        {"title":"Taro Alien","note":"2002"},
+        {"title":"Dr. Slump","note":"2002"},
+        {"title":"One Piece","note":"2003"},
+        {"title":"Inuyasha","note":"2003"},
+        {"title":"Yu-Gi-Oh!","note":"2003"},
+        {"title":"Mini-Göttinnen","note":"2003"},
+        {"title":"Beyblade","note":"2004"},
+        {"title":"Digimon Frontier","note":"2004"},
+        {"title":"Mega Man NT Warrior","note":"2004"},
+        {"title":"Duel Masters","note":"2004"},
+        {"title":"Beyblade G Revolution","note":"2004"},
+        {"title":"Pretty Cure","note":"2005"},
+        {"title":"Super Kickers 2006","note":"2005"},
+        {"title":"Yu-Gi-Oh! GX","note":"2006"},
+        {"title":"Shaman King","note":"2006"},
+        {"title":"Naruto","note":"2006"},
+        {"title":"Dragon Ball GT","note":"2006"},
+        {"title":"Digimon Data Squad","note":"2007"},
+        {"title":"Dinosaur King","note":"2008"},
+        {"title":"Blue Dragon","note":"2008"},
+        {"title":"Yu-Gi-Oh! 5D's","note":"2009"},
+        {"title":"Naruto Shippuden","note":"2009"},
+        {"title":"Inazuma Eleven","note":"2012"},
+        {"title":"Yu-Gi-Oh! Zexal","note":"2012"}
+      ]
+    },
+    {
+      name: "Harry Potter Zaubersprüche",
+      entries: [
+        {"title":"Accio","note":"ruft Gegenstände und Lebewesen herbei"},
+        {"title":"Aguamenti","note":"lässt Wasser aus der Zauberstabspitze schießen oder füllt ein Gefäß mit Wasser"},
+        {"title":"Alohomora","note":"öffnet Schlösser"},
+        {"title":"Anapneo","note":"befreit die Atemwege"},
+        {"title":"Anti-Schummel-Zauber","note":"wird z. B. bei den Hogwarts-Prüfungen verwendet, Spruch unbekannt"},
+        {"title":"Aparecium","note":"macht verborgene Schrift sichtbar"},
+        {"title":"Avada Kedavra","note":"Todesfluch, tötet sofort und schmerzlos, unverzeihlich"},
+        {"title":"Avis","note":"lässt Vögel aus der Zauberstabspitze kommen"},
+        {"title":"Cave Inimicum","note":"macht den Anwender für Feinde unsichtbar und unhörbar"},
+        {"title":"Colloportus","note":"verschließt Türen und Fenster"},
+        {"title":"Confringo","note":"lässt Gegenstände explodieren"},
+        {"title":"Confundo","note":"Verwirrungszauber"},
+        {"title":"Crucio","note":"Folterfluch, bewirkt starke Schmerzen und Qualen, unverzeihlich"},
+        {"title":"Defodio","note":"sprengt Felsen und Gestein"},
+        {"title":"Deletrius","note":"lässt den Prior Incantato verschwinden"},
+        {"title":"Densaugeo","note":"lässt die Zähne einer Person rasant wachsen"},
+        {"title":"Deprimo","note":"sprengt ein großes Loch in den Boden"},
+        {"title":"Descendo","note":"bewegt ein Objekt nach unten"},
+        {"title":"Diffindo","note":"zertrennt oder reißt Dinge auf"},
+        {"title":"Dissendium","note":"öffnet verdeckte Zugänge"},
+        {"title":"Duro","note":"versteinert Gegenstände"},
+        {"title":"Engorgio","note":"lässt Lebewesen auf überdimensionale Größe anschwellen"},
+        {"title":"Erecto","note":"richtet Dinge auf"},
+        {"title":"Episkey","note":"heilt kleinere Knochenbrüche und Verletzungen"},
+        {"title":"Evanesco","note":"lässt einen Gegenstand oder eine Substanz verschwinden"},
+        {"title":"Expecto patronum","note":"beschwört einen Patronus herauf, der Dementoren vertreibt"},
+        {"title":"Expelliarmus","note":"entwaffnet den Gegner"},
+        {"title":"Expulso","note":"lässt Gegenstände explodieren, löst eine starke Explosion aus"},
+        {"title":"Ferula","note":"schient gebrochene Körperteile"},
+        {"title":"Fidelius-Zauber","note":"verbirgt einen Ort im Gedächtnis des Geheimniswahrers"},
+        {"title":"Finite Incantatem","note":"beendet einige Zauber und Flüche mit dauerhafter Wirkung"},
+        {"title":"Flagrate","note":"hinterlässt eine rote Spur in der Luft oder auf einem Gegenstand"},
+        {"title":"Flagrante","note":"lässt Gegenstände glühend heiß werden, Berührung verbrennt schwer"},
+        {"title":"Furnunculus","note":"lässt Furunkel bzw. Eiterbeulen im Gesicht wachsen"},
+        {"title":"Geminio","note":"dupliziert einen Gegenstand"},
+        {"title":"Glisseo","note":"verwandelt eine Treppe in eine Rutschbahn"},
+        {"title":"Homenum Revelio","note":"zeigt die Anwesenheit von Menschen an"},
+        {"title":"Impedimenta","note":"lässt einen Feind in der Bewegung erstarren"},
+        {"title":"Imperio","note":"Unterwerfungsfluch, totale Kontrolle über den Willen, unverzeihlich, mit viel Willenskraft abwehrbar"},
+        {"title":"Imperturbatio-Zauber","note":"schützt ein Objekt vor Berührung und Durchdringen"},
+        {"title":"Impervius","note":"macht Oberflächen wasserabweisend"},
+        {"title":"Incarcerus","note":"fesselt den Getroffenen mit Seilen"},
+        {"title":"Incendio","note":"entfacht ein Feuer"},
+        {"title":"Legilimens","note":"dringt in den Geist eines anderen ein, nur durch Okklumentik abwehrbar"},
+        {"title":"Levicorpus","note":"hängt den Getroffenen kopfüber in die Luft"},
+        {"title":"Liberacorpus","note":"Gegenzauber zu Levicorpus, lässt die Person fallen"},
+        {"title":"Locomotor","note":"bewegt Gegenstände"},
+        {"title":"Lumos","note":"erzeugt Licht an der Zauberstabspitze"},
+        {"title":"meteolohex recanto","note":"entfernt Wetterzauber"},
+        {"title":"Mobilcorpus","note":"macht einen leblosen Körper zur lenkbaren Marionette"},
+        {"title":"Morsmordre","note":"beschwört das Dunkle Mal herauf"},
+        {"title":"Muffliato","note":"erfüllt Umstehenden die Ohren mit einem Brummen"},
+        {"title":"Nox","note":"Gegenzauber von Lumos"},
+        {"title":"Obliviate","note":"verändert das Gedächtnis einer Person, Amnesia löscht es ganz"},
+        {"title":"Okklumentik","note":"verschließt den Geist gegen Legilimentik"},
+        {"title":"Obscuro","note":"legt eine magisch nicht entfernbare Augenbinde an"},
+        {"title":"Oppugno","note":"lässt kleine Gegenstände und Wesen jemanden angreifen"},
+        {"title":"Orchideus","note":"lässt einen Blumenstrauß aus der Zauberstabspitze hervorbrechen"},
+        {"title":"Pack-Zauber","note":"packt Sachen in einen Koffer"},
+        {"title":"Peskiwichteli Pesternomi","note":"unwirksamer Spruch gegen randalierende Wichtel"},
+        {"title":"Petrificus Totalus","note":"lässt Maschinen, Geräte und Lebewesen sofort erstarren"},
+        {"title":"Piertotum Locomotor","note":"erweckt Statuen und Ritterrüstungen zum Leben"},
+        {"title":"Portus","note":"macht einen Gegenstand zum Portschlüssel"},
+        {"title":"Prior Incantato","note":"zeigt den letzten Zauber eines Zauberstabs"},
+        {"title":"Protego","note":"blockt Zauber ab und wirft sie auf den Angreifer zurück"},
+        {"title":"Protego totalum","note":"stärkerer, langfristiger Schutzzauber"},
+        {"title":"Proteus-Zauber","note":"verbindet Gegenstände, Veränderung an einem wirkt auf alle"},
+        {"title":"Quietus","note":"stellt die Stimme auf normale Lautstärke"},
+        {"title":"Ratzeputz","note":"säubert schmutzige Gegenstände"},
+        {"title":"Reducio","note":"lässt Gegenstände und Lebewesen schrumpfen"},
+        {"title":"Reducto","note":"pulverisiert Gegenstände zu Staub, entfernt Blockaden und Barrieren"},
+        {"title":"Relaschio","note":"sprengt Fesseln, Gegner lassen Festgehaltene los"},
+        {"title":"Rennervate","note":"belebt Bewusstlose"},
+        {"title":"Reparo","note":"repariert zerbrochene Gegenstände"},
+        {"title":"Repello muggeltum","note":"Muggelabwehrzauber"},
+        {"title":"Rictusempra","note":"Kitzelfluch, Opfer muss unaufhörlich lachen"},
+        {"title":"Riddikulus","note":"vertreibt den Irrwicht, wenn dessen größte Angst lächerlich gemacht wird"},
+        {"title":"Salvio Hexia","note":"Schutzzauber"},
+        {"title":"Serpensortia","note":"lässt eine Schlange aus der Zauberstabspitze entstehen"},
+        {"title":"Silencio","note":"macht die Stimme völlig lautlos"},
+        {"title":"Sonorus","note":"verstärkt die Stimme"},
+        {"title":"Specialis Revelio","note":"enthüllt Verwünschungen oder Verzauberungen an Gegenständen"},
+        {"title":"Stupor","note":"Schockzauber"},
+        {"title":"Tergeo","note":"löscht oder verwischt Spuren"},
+        {"title":"Waddiwasi","note":"schießt einen Gegenstand auf das Ziel"},
+        {"title":"Weise mir die Richtung","note":"Zauberstab zeigt auf der flachen Hand nach Norden"},
+        {"title":"Wingardium Leviosa","note":"lässt Gegenstände fliegen und kurz schweben"},
+        {"title":"Anti-Disapparier-Zauber","note":"verhindert das Disapparieren"},
+        {"title":"Anti-Eindringlings-Fluch","note":"schützt einen Ort vor Eindringlingen"},
+        {"title":"Babbelfluch","note":"Getroffener redet pausenlos Unsinn"},
+        {"title":"Beinklammerfluch","note":"schließt die Beine zusammen, Laufen unmöglich"},
+        {"title":"Bindehautentzündungs-Fluch","note":"schmerzhafte Bindehautentzündung, Sehkraft beeinträchtigt"},
+        {"title":"Dämonsfeuer","note":"schwer kontrollierbares Feuer, zerstört Horkruxe, nicht mit Wasser löschbar"},
+        {"title":"Eingeweide-Ausweide-Fluch","note":"saugt Eingeweide aus dem Körper"},
+        {"title":"Flederwicht-Fluch","note":"Flederwichte greifen das Opfer an"},
+        {"title":"Langlock-Fluch","note":"Zunge klebt am Gaumen fest"},
+        {"title":"Sectumsempra","note":"fügt Wunden zu wie ein Schwerthieb"},
+        {"title":"Tanz-Fluch","note":"zwingt den Gegner zum Tanzen"},
+        {"title":"Wabbelbein","note":"verhext die Beine zu Gummibeinen, Stehen und Gehen unmöglich"}
+      ]
+    },
+    {
+      name: "Herr der Ringe Charaktere",
+      entries: [
+        {"title":"Frodo Beutlin"},
+        {"title":"Samweis Gamdschie"},
+        {"title":"Meriadoc Brandybock"},
+        {"title":"Peregrin Tuk"},
+        {"title":"Gandalf","note":"der Graue / der Weiße"},
+        {"title":"Aragorn","note":"Streicher"},
+        {"title":"Legolas Grünblatt"},
+        {"title":"Gimli"},
+        {"title":"Boromir"},
+        {"title":"Gollum / Sméagol"},
+        {"title":"Bilbo Beutlin"},
+        {"title":"Arwen Undómiel"},
+        {"title":"Elrond"},
+        {"title":"Galadriel"},
+        {"title":"Celeborn"},
+        {"title":"Haldir"},
+        {"title":"Saruman","note":"der Weiße"},
+        {"title":"Sauron"},
+        {"title":"Théoden"},
+        {"title":"Éowyn"},
+        {"title":"Éomer"},
+        {"title":"Gríma Schlangenzunge"},
+        {"title":"Théodred"},
+        {"title":"Háma"},
+        {"title":"Gamling"},
+        {"title":"Denethor II."},
+        {"title":"Faramir"},
+        {"title":"Beregond","note":"nur im Buch, im Film namentlich nicht erwähnt, aber als Wache präsent – alternativ: Irolas"},
+        {"title":"Irolas"},
+        {"title":"Damrod"},
+        {"title":"Madril"},
+        {"title":"Baumbart"},
+        {"title":"Flinkbaum"},
+        {"title":"Rosie Hüttinger"},
+        {"title":"Bauer Maggot"},
+        {"title":"Gerstenmann Butterblume"},
+        {"title":"Nob"},
+        {"title":"Elendil"},
+        {"title":"Isildur"},
+        {"title":"Gil-galad"},
+        {"title":"Hexenkönig von Angmar"},
+        {"title":"Khamûl","note":"und die übrigen Nazgûl"},
+        {"title":"Saurons Mund"},
+        {"title":"Gothmog"},
+        {"title":"Lurtz"},
+        {"title":"Uglúk"},
+        {"title":"Grishnákh"},
+        {"title":"Shagrat"},
+        {"title":"Gorbag"},
+        {"title":"Snaga"},
+        {"title":"Mauhúr"},
+        {"title":"Sharkû"},
+        {"title":"Déagol"},
+        {"title":"Lobelia Sackheim-Beutlin"},
+        {"title":"Otho Sackheim-Beutlin"},
+        {"title":"Odo Stolzfuß"},
+        {"title":"Everard Stolzfuß"},
+        {"title":"Sandyman","note":"der Müller"},
+        {"title":"Ted Sandyman"},
+        {"title":"Kankra"},
+        {"title":"Der Balrog","note":"Durins Fluch"},
+        {"title":"Der Wächter im Wasser"},
+        {"title":"König der Toten"}
+      ]
+    },
+    {
+      name: "Gewürze & Kräuter",
+      entries: [
+        {"title":"Ajowan","note":"Königskümmel"},
+        {"title":"Anis"},
+        {"title":"Asant","note":"Asafoetida"},
+        {"title":"Bockshornklee"},
+        {"title":"Cayennepfeffer"},
+        {"title":"Chili"},
+        {"title":"Fenchelsamen"},
+        {"title":"Galgant"},
+        {"title":"Gewürznelken"},
+        {"title":"Ingwer"},
+        {"title":"Kardamom","note":"grün / schwarz"},
+        {"title":"Knoblauch"},
+        {"title":"Koriandersamen"},
+        {"title":"Kreuzkümmel","note":"Cumin"},
+        {"title":"Kubebenpfeffer"},
+        {"title":"Kümmel"},
+        {"title":"Kurkuma","note":"Gelbwurz"},
+        {"title":"Langer Pfeffer"},
+        {"title":"Macis","note":"Muskatblüte"},
+        {"title":"Meerrettich"},
+        {"title":"Mohn","note":"Blaumohn / Weißmohn"},
+        {"title":"Muskatnuss"},
+        {"title":"Nigella","note":"Schwarzkümmel"},
+        {"title":"Paprika","note":"edelsüß / rosenscharf / geräuchert"},
+        {"title":"Pfeffer","note":"schwarz / weiß / grün / rot"},
+        {"title":"Piment","note":"Nelkenpfeffer"},
+        {"title":"Rosa Beeren","note":"Schinusfrüchte"},
+        {"title":"Safran"},
+        {"title":"Schabziegerklee"},
+        {"title":"Senfkörner","note":"gelb / braun / schwarz"},
+        {"title":"Sesam"},
+        {"title":"Szechuanpfeffer"},
+        {"title":"Sternanis"},
+        {"title":"Sumach"},
+        {"title":"Tonkabohne"},
+        {"title":"Vanille"},
+        {"title":"Wacholderbeeren"},
+        {"title":"Wasabi"},
+        {"title":"Zimt","note":"Ceylon / Cassia"},
+        {"title":"Zwiebel"},
+        {"title":"Bärlauch"},
+        {"title":"Basilikum"},
+        {"title":"Beifuß"},
+        {"title":"Bohnenkraut"},
+        {"title":"Borretsch"},
+        {"title":"Brennnessel"},
+        {"title":"Curryblätter"},
+        {"title":"Dill"},
+        {"title":"Estragon"},
+        {"title":"Kaffernlimettenblätter"},
+        {"title":"Kerbel"},
+        {"title":"Koriandergrün"},
+        {"title":"Kresse"},
+        {"title":"Lavendel"},
+        {"title":"Liebstöckel"},
+        {"title":"Lorbeerblätter"},
+        {"title":"Majoran"},
+        {"title":"Melisse","note":"Zitronenmelisse"},
+        {"title":"Minze","note":"Pfefferminze / Spearmint"},
+        {"title":"Oregano"},
+        {"title":"Petersilie"},
+        {"title":"Pimpinelle"},
+        {"title":"Rosmarin"},
+        {"title":"Salbei"},
+        {"title":"Sauerampfer"},
+        {"title":"Schnittlauch"},
+        {"title":"Sellerieblätter"},
+        {"title":"Stevia"},
+        {"title":"Thymian"},
+        {"title":"Waldmeister"},
+        {"title":"Ysop"},
+        {"title":"Zitronengras"},
+        {"title":"Zitronenverbene"},
+        {"title":"Baharat"},
+        {"title":"Brotgewürz"},
+        {"title":"Café de Paris"},
+        {"title":"Cajun-Gewürz"},
+        {"title":"Chili con Carne Gewürz"},
+        {"title":"Chinagewürz","note":"Fünf-Gewürze-Pulver"},
+        {"title":"Currypulver"},
+        {"title":"Dukkah"},
+        {"title":"Fischgewürz"},
+        {"title":"Garam Masala"},
+        {"title":"Glühweingewürz"},
+        {"title":"Grillgewürz"},
+        {"title":"Gyrosgewürz"},
+        {"title":"Harissa"},
+        {"title":"Italienische Kräuter"},
+        {"title":"Kräuter der Provence"},
+        {"title":"Lebkuchengewürz"},
+        {"title":"Lemon Pepper"},
+        {"title":"Pizzagewürz"},
+        {"title":"Punschgewürz"},
+        {"title":"Ras el Hanout"},
+        {"title":"Salz","note":"Speisesalz / Meersalz / Steinsalz / Fleur de Sel"},
+        {"title":"Schaschlikgewürz"},
+        {"title":"Spekulatiusgewürz"},
+        {"title":"Suppengewürz"},
+        {"title":"Tandoori Masala"},
+        {"title":"Tzatzikigewürz"},
+        {"title":"Za'atar"}
+      ]
+    },
+    {
+      name: "Sexiest Wo/Man Alive",
+      entries: [
+        {"title":"Mel Gibson","note":"1× (1985)"},
+        {"title":"Mark Harmon","note":"1× (1986)"},
+        {"title":"Harry Hamlin","note":"1× (1987)"},
+        {"title":"John F. Kennedy, Jr.","note":"1× (1988)"},
+        {"title":"Sean Connery","note":"1× (1989)"},
+        {"title":"Tom Cruise","note":"1× (1990)"},
+        {"title":"Patrick Swayze","note":"1× (1991)"},
+        {"title":"Nick Nolte","note":"1× (1992)"},
+        {"title":"Richard Gere","note":"2× (1993 zusammen mit Cindy Crawford als „Sexiest Couple“, 1999)"},
+        {"title":"Keanu Reeves","note":"1× (1994, 2015 rückwirkend zuerkannt)"},
+        {"title":"Brad Pitt","note":"2× (1995, 2000)"},
+        {"title":"Denzel Washington","note":"1× (1996)"},
+        {"title":"George Clooney","note":"2× (1997, 2006)"},
+        {"title":"Harrison Ford","note":"1× (1998)"},
+        {"title":"Pierce Brosnan","note":"1× (2001)"},
+        {"title":"Ben Affleck","note":"1× (2002)"},
+        {"title":"Johnny Depp","note":"2× (2003, 2009)"},
+        {"title":"Jude Law","note":"1× (2004)"},
+        {"title":"Matthew McConaughey","note":"1× (2005)"},
+        {"title":"Matt Damon","note":"1× (2007)"},
+        {"title":"Hugh Jackman","note":"1× (2008)"},
+        {"title":"Ryan Reynolds","note":"1× (2010)"},
+        {"title":"Bradley Cooper","note":"1× (2011)"},
+        {"title":"Channing Tatum","note":"1× (2012)"},
+        {"title":"Adam Levine","note":"1× (2013)"},
+        {"title":"Chris Hemsworth","note":"1× (2014)"},
+        {"title":"David Beckham","note":"1× (2015)"},
+        {"title":"Dwayne Johnson","note":"1× (2016)"},
+        {"title":"Blake Shelton","note":"1× (2017)"},
+        {"title":"Idris Elba","note":"1× (2018)"},
+        {"title":"John Legend","note":"1× (2019)"},
+        {"title":"Michael B. Jordan","note":"1× (2020)"},
+        {"title":"Paul Rudd","note":"1× (2021)"},
+        {"title":"Chris Evans","note":"1× (2022)"},
+        {"title":"Patrick Dempsey","note":"1× (2023)"},
+        {"title":"John Krasinski","note":"1× (2024)"},
+        {"title":"Jonathan Bailey","note":"1× (2025)"},
+        {"title":"Noah Wyle","note":"1× (2026)"},
+        {"title":"Angelina Jolie","note":"1× (2004)"},
+        {"title":"Jessica Biel","note":"1× (2005)"},
+        {"title":"Scarlett Johansson","note":"2× (2006, 2013)"},
+        {"title":"Charlize Theron","note":"1× (2007)"},
+        {"title":"Halle Berry","note":"1× (2008)"},
+        {"title":"Kate Beckinsale","note":"1× (2009)"},
+        {"title":"Minka Kelly","note":"1× (2010)"},
+        {"title":"Rihanna","note":"1× (2011)"},
+        {"title":"Mila Kunis","note":"1× (2012)"},
+        {"title":"Penélope Cruz","note":"1× (2014)"},
+        {"title":"Emilia Clarke","note":"1× (2015)"}
+      ]
+    },
+    {
+      name: "Star Wars Charaktere",
+      entries: [
+        {"title":"Anakin Skywalker / Darth Vader"},
+        {"title":"Luke Skywalker"},
+        {"title":"Leia Organa"},
+        {"title":"Han Solo"},
+        {"title":"Chewbacca"},
+        {"title":"Obi-Wan / Ben Kenobi"},
+        {"title":"Yoda"},
+        {"title":"C-3PO"},
+        {"title":"R2-D2"},
+        {"title":"Sheev Palpatine / Darth Imperator"},
+        {"title":"Padmé Amidala"},
+        {"title":"Mace Windu"},
+        {"title":"Qui-Gon Jinn"},
+        {"title":"Count Dooku / Darth Tyranus"},
+        {"title":"Darth Maul"},
+        {"title":"Ahsoka Tano"},
+        {"title":"Rey Skywalker"},
+        {"title":"Kylo Ren / Ben Solo"},
+        {"title":"Finn"},
+        {"title":"Poe Dameron"},
+        {"title":"BB-8"},
+        {"title":"Din Djarin"},
+        {"title":"Grogu"},
+        {"title":"Boba Fett"},
+        {"title":"Jango Fett"},
+        {"title":"Jabba der Hutte"},
+        {"title":"Lando Calrissian"},
+        {"title":"Großadmiral Thrawn"},
+        {"title":"Cassian Andor"},
+        {"title":"Jyn Erso"},
+        {"title":"Ezra Bridger"},
+        {"title":"Sabine Wren"},
+        {"title":"Hera Syndulla"},
+        {"title":"Kanan Jarrus"},
+        {"title":"Captain Rex"},
+        {"title":"Commander Cody"},
+        {"title":"Asajj Ventress"},
+        {"title":"Cad Bane"},
+        {"title":"Fennec Shand"},
+        {"title":"Bo-Katan Kryze"},
+        {"title":"Moff Gideon"},
+        {"title":"Mara Jade Skywalker"},
+        {"title":"Revan"}
+      ]
+    }
+  ]
+};
+
+const KEY = 'nerd-themen-v1';
+const UIKEY = 'nerd-ui-v1';
+const coll = new Intl.Collator('de', { sensitivity: 'accent', numeric: true });
+const same = (a, b) => coll.compare(a, b) === 0;
+const norm = s => s.trim().replace(/\s+/g, ' ');
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const $ = id => document.getElementById(id);
+const isMobile = () => matchMedia('(max-width: 700px)').matches;
+
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, '');
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  n.append(...kids);
+  return n;
+}
+
+/* ---------- Daten ---------- */
+function sanitize(raw) {
+  if (!raw || !Array.isArray(raw.topics)) throw new Error('Keine gültige Datei: „topics“ fehlt.');
+  const topics = [];
+  for (const t of raw.topics) {
+    if (!t || typeof t.name !== 'string') throw new Error('Keine gültige Datei: ein Thema hat keinen Namen.');
+    const name = norm(t.name).slice(0, 80);
+    if (!name || topics.some(x => same(x.name, name))) continue;
+    const entries = [];
+    for (const e of (Array.isArray(t.entries) ? t.entries : [])) {
+      if (!e || typeof e.title !== 'string') continue;
+      const title = norm(e.title).slice(0, 200);
+      if (!title || entries.some(x => same(x.title, title))) continue;
+      entries.push({ id: uid(), title, note: typeof e.note === 'string' ? e.note.trim().slice(0, 2000) : '', done: e.done === true });
+    }
+    topics.push({ id: uid(), name, entries });
+  }
+  return { topics };
+}
+
+let storageOk = true;
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      try { return sanitize(JSON.parse(raw)); }
+      catch (e) { localStorage.setItem(KEY + '-defekt', raw); }   // defekte Daten nicht überschreiben, sondern sichern
+    }
+  } catch (e) { storageOk = false; }
+  return sanitize(SEED);
+}
+let data = load();
+const ui = (() => { try { return JSON.parse(localStorage.getItem(UIKEY)) || {}; } catch (e) { return {}; } })();
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); }
+  catch (e) { storageOk = false; }
+  $('warn').hidden = storageOk;
+}
+function saveUi() { try { localStorage.setItem(UIKEY, JSON.stringify({ selectedId: state.selectedId })); } catch (e) {} }
+
+const state = { selectedId: ui.selectedId || null, view: 'topics', onlyDone: false };
+
+const sortedTopics = () => [...data.topics].sort((a, b) => coll.compare(a.name, b.name));
+const sortedEntries = t => [...t.entries].sort((a, b) => coll.compare(a.title, b.title));
+const cur = () => data.topics.find(t => t.id === state.selectedId) || null;
+const doneCount = t => t.entries.filter(e => e.done).length;
+
+/* ---------- Dialog & Toast ---------- */
+function confirmDlg({ title, text, ok = 'OK', danger = false, extra = null }) {
+  return new Promise(resolve => {
+    const dlg = $('dlg');
+    $('dlgTitle').textContent = title;
+    $('dlgText').textContent = text;
+    const box = $('dlgActions');
+    box.textContent = '';
+    let result = false;
+    if (extra) box.append(el('button', { class: 'btn extra', type: 'button', text: extra.label, onclick: extra.fn }));
+    box.append(
+      el('button', { class: 'btn', type: 'button', text: 'Abbrechen', onclick: () => dlg.close() }),
+      el('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), type: 'button', text: ok, onclick: () => { result = true; dlg.close(); } })
+    );
+    dlg.addEventListener('close', () => resolve(result), { once: true });
+    dlg.showModal();
+  });
+}
+
+function toast(msg, { action = null, onAction = null, ms = 3500 } = {}) {
+  const t = el('div', { class: 'toast', role: 'status' }, el('span', { text: msg }));
+  const remove = () => t.remove();
+  if (action) t.append(el('button', { type: 'button', text: action, onclick: () => { remove(); onAction && onAction(); } }));
+  $('toasts').append(t);
+  setTimeout(remove, ms);
+}
+
+/* ---------- Inline-Bearbeitung ---------- */
+function inlineEdit(host, { value, multiline = false, label, max, onCommit }) {
+  const input = el(multiline ? 'textarea' : 'input', { class: 'inline', 'aria-label': label });
+  if (!multiline) input.type = 'text';
+  if (max) input.maxLength = max;
+  input.value = value;
+  host.textContent = '';
+  host.append(input);
+  if (multiline) {
+    const fit = () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; };
+    input.addEventListener('input', fit);
+    requestAnimationFrame(fit);
+  }
+  let finished = false;
+  const finish = commit => {
+    if (finished) return;
+    finished = true;
+    if (commit && input.value !== value) onCommit(input.value);
+    else renderAll();
+  };
+  input.addEventListener('blur', () => finish(true));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    else if (e.key === 'Enter' && !(multiline && e.shiftKey)) { e.preventDefault(); finish(true); }
+  });
+  input.focus();
+  input.select();
+}
+
+function linkify(host, text) {
+  const re = /https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]]/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) host.append(text.slice(last, m.index));
+    host.append(el('a', { href: m[0], target: '_blank', rel: 'noopener noreferrer', text: m[0] }));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) host.append(text.slice(last));
+}
+
+/* ---------- Aktionen ---------- */
+function openTopic(id) {
+  state.selectedId = id;
+  state.onlyDone = false;
+  $('titleIn').value = '';
+  $('noteIn').value = '';
+  state.view = 'entries';
+  if (isMobile() && !(history.state && history.state.v === 'entries')) history.pushState({ v: 'entries' }, '');
+  saveUi();
+  renderAll();
+}
+
+function goBack() {
+  if (history.state && history.state.v === 'entries') history.back();
+  else { state.view = 'topics'; renderAll(); }
+}
+
+function addTopic(nameRaw) {
+  const name = norm(nameRaw);
+  if (!name) return false;
+  if (data.topics.some(t => same(t.name, name))) { toast('Dieses Thema gibt es schon.'); return false; }
+  const t = { id: uid(), name, entries: [] };
+  data.topics.push(t);
+  save();
+  openTopic(t.id);
+  if (!isMobile()) $('titleIn').focus();
+  return true;
+}
+
+function renameTopic(t, val) {
+  const name = norm(val);
+  if (!name) { toast('Der Name darf nicht leer sein.'); return renderAll(); }
+  if (data.topics.some(x => x !== t && same(x.name, name))) { toast('Dieses Thema gibt es schon.'); return renderAll(); }
+  t.name = name.slice(0, 80);
+  save(); renderAll();
+}
+
+async function deleteTopic(t) {
+  const ok = await confirmDlg({
+    title: `Thema „${t.name}“ löschen?`,
+    text: `${t.entries.length} Einträge werden gelöscht. Das lässt sich nicht rückgängig machen.`,
+    ok: 'Löschen', danger: true
+  });
+  if (!ok) return;
+  data.topics = data.topics.filter(x => x !== t);
+  const first = sortedTopics()[0];
+  state.selectedId = first ? first.id : null;
+  state.view = 'topics';
+  history.replaceState(null, '');
+  save(); saveUi(); renderAll();
+}
+
+async function resetChecks(t) {
+  const n = doneCount(t);
+  if (!n) return;
+  const ok = await confirmDlg({
+    title: 'Alle Haken zurücksetzen?',
+    text: `Im Thema „${t.name}“ werden ${n} Haken entfernt. Die Einträge bleiben erhalten.`,
+    ok: 'Zurücksetzen', danger: true
+  });
+  if (!ok) return;
+  t.entries.forEach(e => { e.done = false; });
+  save(); renderAll();
+}
+
+function addEntry(t) {
+  const title = norm($('titleIn').value);
+  if (!title) return;
+  const dup = t.entries.find(e => same(e.title, title));
+  if (dup) {
+    state.onlyDone = false;
+    renderAll();
+    toast(`„${dup.title}“ gibt es schon.`);
+    const li = $('list').querySelector(`[data-id="${dup.id}"]`);
+    if (li) { li.scrollIntoView({ block: 'center', behavior: 'smooth' }); li.classList.add('flash'); }
+    return;
+  }
+  t.entries.push({ id: uid(), title: title.slice(0, 200), note: $('noteIn').value.trim().slice(0, 2000), done: false });
+  $('titleIn').value = '';
+  $('noteIn').value = '';
+  state.onlyDone = false;
+  save(); renderAll();
+  $('titleIn').focus();
+}
+
+function toggleEntry(e) { e.done = !e.done; save(); renderAll(); }
+
+function deleteEntry(t, e) {
+  t.entries = t.entries.filter(x => x !== e);
+  save(); renderAll();
+  toast(`„${e.title}“ gelöscht.`, {
+    action: 'Rückgängig', ms: 6000,
+    onAction: () => {
+      if (!data.topics.includes(t)) return;
+      if (t.entries.some(x => same(x.title, e.title))) { toast('Wiederherstellen nicht möglich: Titel inzwischen vergeben.'); return; }
+      t.entries.push(e); save(); renderAll();
+    }
+  });
+}
+
+function renameEntry(t, e, val) {
+  const title = norm(val);
+  if (!title) { toast('Der Titel darf nicht leer sein.'); return renderAll(); }
+  if (t.entries.some(x => x !== e && same(x.title, title))) { toast('Diesen Eintrag gibt es schon.'); return renderAll(); }
+  e.title = title.slice(0, 200);
+  save(); renderAll();
+}
+
+/* ---------- Rendern ---------- */
+function counter(t) {
+  const n = doneCount(t), total = t.entries.length;
+  return { text: `${n}/${total}`, all: total > 0 && n === total };
+}
+
+function renderSide() {
+  const ul = $('topics');
+  ul.textContent = '';
+  const list = sortedTopics();
+  if (!list.length) ul.append(el('li', { class: 'hint', text: 'Noch keine Themen. Lege oben das erste an.' }));
+  for (const t of list) {
+    const c = counter(t);
+    ul.append(el('li', {}, el('button', {
+      class: 'topic-item' + (t.id === state.selectedId ? ' active' : ''),
+      type: 'button', onclick: () => openTopic(t.id)
+    }, el('span', { class: 'name', text: t.name }), el('span', { class: 'counter' + (c.all ? ' all' : ''), text: c.text }))));
+  }
+}
+
+function renderMain() {
+  const t = cur();
+  $('empty').hidden = !!t;
+  $('topicView').hidden = !t;
+  if (!t) return;
+
+  const nameHost = $('topicName');
+  nameHost.textContent = t.name;
+  const editName = () => inlineEdit(nameHost, { value: t.name, label: 'Themenname', max: 80, onCommit: v => renameTopic(t, v) });
+  nameHost.onclick = editName;
+  nameHost.onkeydown = ev => { if (ev.key === 'Enter') editName(); };
+
+  const c = counter(t);
+  const cEl = $('topicCount');
+  cEl.textContent = c.text;
+  cEl.className = 'counter' + (c.all ? ' all' : '');
+  $('onlyDone').checked = state.onlyDone;
+  $('resetChecks').disabled = doneCount(t) === 0;
+
+  const q = fold($('titleIn').value.trim());
+  const rows = sortedEntries(t).filter(e => (!state.onlyDone || e.done) && (!q || fold(e.title).includes(q)));
+  const ul = $('list');
+  ul.textContent = '';
+  if (!rows.length) {
+    let msg = 'Noch keine Einträge.';
+    if (q) msg = `Kein Treffer. Mit Enter oder ＋ legst du „${norm($('titleIn').value)}“ neu an.`;
+    else if (state.onlyDone) msg = 'Noch nichts abgehakt.';
+    ul.append(el('li', { class: 'hint', text: msg }));
+  }
+  for (const e of rows) ul.append(entryRow(t, e));
+}
+
+function entryRow(t, e) {
+  const titleEl = el('div', { class: 'title', tabindex: '0', text: e.title });
+  const editTitle = () => inlineEdit(titleEl, { value: e.title, label: 'Titel', max: 200, onCommit: v => renameEntry(t, e, v) });
+  titleEl.addEventListener('click', editTitle);
+  titleEl.addEventListener('keydown', ev => { if (ev.key === 'Enter') editTitle(); });
+
+  const noteEl = el('div', { class: 'note' + (e.note ? '' : ' empty'), tabindex: '0' });
+  if (e.note) linkify(noteEl, e.note); else noteEl.textContent = 'Notiz hinzufügen';
+  const editNote = () => inlineEdit(noteEl, {
+    value: e.note, multiline: true, label: 'Notiz', max: 2000,
+    onCommit: v => { e.note = v.trim(); save(); renderAll(); }
+  });
+  noteEl.addEventListener('click', ev => { if (!ev.target.closest('a')) editNote(); });
+  noteEl.addEventListener('keydown', ev => { if (ev.key === 'Enter') editNote(); });
+
+  return el('li', { class: 'entry' + (e.done ? ' done' : ''), 'data-id': e.id },
+    el('button', {
+      class: 'check', type: 'button', text: '✓', 'aria-pressed': String(e.done),
+      'aria-label': (e.done ? 'Haken entfernen: ' : 'Abhaken: ') + e.title, onclick: () => toggleEntry(e)
+    }),
+    el('div', { class: 'body' }, titleEl, noteEl),
+    e.done ? el('span', { class: 'tick', 'aria-hidden': 'true', text: '✓' }) : '',
+    el('button', { class: 'icon-btn del', type: 'button', text: '×', 'aria-label': 'Eintrag löschen: ' + e.title, onclick: () => deleteEntry(t, e) })
+  );
+}
+
+function renderAll() {
+  $('app').dataset.view = state.view;
+  renderSide();
+  renderMain();
+}
+
+/* ---------- Export / Import ---------- */
+function exportData() {
+  const out = {
+    app: 'wer-nichts-wird-wird-nerd', version: 1, exportedAt: new Date().toISOString(),
+    topics: data.topics.map(t => ({ name: t.name, entries: t.entries.map(e => ({ title: e.title, note: e.note, done: e.done })) }))
+  };
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: `nerd-listen-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+const countAll = d => ({ t: d.topics.length, e: d.topics.reduce((n, t) => n + t.entries.length, 0) });
+
+async function replaceAll(next, title, text, ok) {
+  const go = await confirmDlg({ title, text, ok, danger: true, extra: { label: 'Aktuellen Stand exportieren', fn: exportData } });
+  if (!go) return false;
+  data = next;
+  const first = sortedTopics()[0];
+  state.selectedId = first ? first.id : null;
+  state.view = 'topics';
+  history.replaceState(null, '');
+  save(); saveUi(); renderAll();
+  return true;
+}
+
+async function importFile(file) {
+  let next;
+  try { next = sanitize(JSON.parse(await file.text())); }
+  catch (err) { toast('Import nicht möglich: ' + (err.message || 'Datei nicht lesbar.'), { ms: 6000 }); return; }
+  const a = countAll(data), b = countAll(next);
+  const done = await replaceAll(next, 'Daten ersetzen?',
+    `Der Import ersetzt alle Daten auf diesem Gerät.\nJetzt: ${a.t} Themen, ${a.e} Einträge.\nImport: ${b.t} Themen, ${b.e} Einträge.`, 'Ersetzen');
+  if (done) toast('Import abgeschlossen.');
+}
+
+async function resetToSeed() {
+  const a = countAll(data), b = countAll(sanitize(SEED));
+  const done = await replaceAll(sanitize(SEED), 'Auf Startdaten zurücksetzen?',
+    `Alle Änderungen und Haken auf diesem Gerät gehen verloren.\nJetzt: ${a.t} Themen, ${a.e} Einträge.\nStartdaten: ${b.t} Themen, ${b.e} Einträge.`, 'Zurücksetzen');
+  if (done) toast('Auf Startdaten zurückgesetzt.');
+}
+
+/* ---------- Verdrahtung ---------- */
+$('topicForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  if (addTopic($('topicIn').value)) $('topicIn').value = '';
+});
+$('addForm').addEventListener('submit', ev => { ev.preventDefault(); const t = cur(); if (t) addEntry(t); });
+$('titleIn').addEventListener('input', () => renderMain());
+$('onlyDone').addEventListener('change', ev => { state.onlyDone = ev.target.checked; renderMain(); });
+$('resetChecks').addEventListener('click', () => { const t = cur(); if (t) resetChecks(t); });
+$('delTopic').addEventListener('click', () => { const t = cur(); if (t) deleteTopic(t); });
+$('back').addEventListener('click', goBack);
+
+const menu = $('menu'), menuBtn = $('menuBtn');
+const setMenu = open => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
+menuBtn.addEventListener('click', ev => { ev.stopPropagation(); setMenu(menu.hidden); });
+document.addEventListener('click', () => setMenu(false));
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') setMenu(false); });
+$('mExport').addEventListener('click', () => { setMenu(false); exportData(); });
+$('mImport').addEventListener('click', () => { setMenu(false); $('file').click(); });
+$('mReset').addEventListener('click', () => { setMenu(false); resetToSeed(); });
+$('file').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importFile(f); });
+
+window.addEventListener('popstate', () => {
+  state.view = (history.state && history.state.v === 'entries') ? 'entries' : 'topics';
+  renderAll();
+});
+
+/* ---------- Start ---------- */
+if (!cur()) {
+  const first = sortedTopics()[0];
+  state.selectedId = first ? first.id : null;
+}
+save();
+renderAll();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+})();
+</script>
+</body>
+</html>
