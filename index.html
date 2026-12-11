@@ -19,12 +19,14 @@
   --bg: #f4f6f8; --surface: #ffffff; --text: #1b1f23; --muted: #6b7280; --line: #e1e5ea;
   --accent: #2563eb; --accent-text: #ffffff; --green: #15803d; --green-bg: #e6f6ec; --green-line: #86d4a3;
   --danger: #dc2626; --hover: #eef1f5; --shadow: 0 6px 24px rgba(0,0,0,.18);
+  --yellow: #a16207; --yellow-bg: #fef6d0; --yellow-line: #f0cf5a;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #111418; --surface: #1a1f25; --text: #e6e9ec; --muted: #98a2ad; --line: #2b323b;
     --accent: #6ea0ff; --accent-text: #0b1220; --green: #4ade80; --green-bg: #15301f; --green-line: #2f6b47;
     --danger: #f87171; --hover: #232a32; --shadow: 0 6px 24px rgba(0,0,0,.6);
+    --yellow: #facc15; --yellow-bg: #332b0c; --yellow-line: #7a6420;
   }
 }
 * { box-sizing: border-box; }
@@ -75,8 +77,22 @@ header.top h1 { font-size: 18px; margin: 0; flex: 1; min-width: 0; overflow: hid
 .topic-item:hover { background: var(--hover); }
 .topic-item.active { background: var(--hover); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
 .topic-item .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.topic-item.started { background: var(--yellow-bg); box-shadow: inset 0 0 0 1px var(--yellow-line); }
+.topic-item.complete { background: var(--green-bg); box-shadow: inset 0 0 0 1px var(--green-line); }
+.topic-item.started:hover, .topic-item.complete:hover { filter: brightness(.96); }
+.topic-item.started.active { box-shadow: inset 0 0 0 1px var(--yellow-line), inset 4px 0 0 var(--yellow); }
+.topic-item.complete.active { box-shadow: inset 0 0 0 1px var(--green-line), inset 4px 0 0 var(--green); }
 .counter { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.counter.part { color: var(--yellow); font-weight: 600; }
 .counter.all { color: var(--green); font-weight: 600; }
+.timer {
+  font-size: 15px; color: var(--yellow); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 4px 10px; min-height: 36px;
+}
+.timer:hover:not(:disabled) { background: var(--hover); }
+.timer.paused { color: var(--muted); }
+.timer.done { color: var(--green); cursor: default; }
+.timer[hidden] { display: none; }
 .hint { color: var(--muted); padding: 16px; font-size: 15px; }
 
 .main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -189,6 +205,7 @@ dialog .actions .extra { margin-right: auto; }
         <div class="topic-head">
           <button class="icon-btn" id="back" aria-label="Zurück zu den Themen">‹</button>
           <h2 id="topicName" tabindex="0" title="Zum Umbenennen anklicken"></h2>
+          <button class="timer" id="timer" type="button" hidden></button>
           <span class="counter" id="topicCount"></span>
           <button class="icon-btn" id="delTopic" aria-label="Thema löschen" title="Thema löschen">🗑</button>
         </div>
@@ -1410,7 +1427,14 @@ function sanitize(raw) {
       if (!title || entries.some(x => same(x.title, title))) continue;
       entries.push({ id: uid(), title, note: typeof e.note === 'string' ? e.note.trim().slice(0, 2000) : '', done: e.done === true });
     }
-    topics.push({ id: uid(), name, entries });
+    const ts = v => (Number.isFinite(v) && v > 0 ? v : null);
+    const startedAt = ts(t.startedAt);
+    topics.push({
+      id: uid(), name, entries, startedAt,
+      finishedAt: startedAt ? ts(t.finishedAt) : null,
+      pausedAt: startedAt ? ts(t.pausedAt) : null,
+      pausedTotal: startedAt && Number.isFinite(t.pausedTotal) && t.pausedTotal > 0 ? t.pausedTotal : 0
+    });
   }
   return { topics };
 }
@@ -1429,7 +1453,29 @@ function load() {
 let data = load();
 const ui = (() => { try { return JSON.parse(localStorage.getItem(UIKEY)) || {}; } catch (e) { return {}; } })();
 
+/* Timer je Thema: startet beim ersten Haken (startedAt), stoppt, sobald alles abgehakt ist (finishedAt).
+   Pause: pausedAt = Beginn der laufenden Pause, pausedTotal = Summe früherer Pausen (Zeit, die nicht zählt). */
+function syncTimer(t) {
+  if (!t.startedAt) { t.finishedAt = t.pausedAt = null; t.pausedTotal = 0; return; }
+  const complete = t.entries.length > 0 && doneCount(t) === t.entries.length;
+  if (complete && !t.finishedAt) {
+    t.finishedAt = t.pausedAt || Date.now();   // pausiert fertig: Zeit bis zur Pause zählt
+    t.pausedAt = null;
+  } else if (!complete && t.finishedAt) {
+    t.pausedTotal += Date.now() - t.finishedAt;   // Zeit im fertigen Zustand zählt nicht
+    t.finishedAt = null;
+  }
+}
+const timerElapsed = t => (t.finishedAt || t.pausedAt || Date.now()) - t.startedAt - t.pausedTotal;
+function togglePause(t) {
+  if (!t.startedAt || t.finishedAt) return;
+  if (t.pausedAt) { t.pausedTotal += Date.now() - t.pausedAt; t.pausedAt = null; }
+  else t.pausedAt = Date.now();
+  save(); updateTimer();
+}
+
 function save() {
+  data.topics.forEach(syncTimer);
   try { localStorage.setItem(KEY, JSON.stringify(data)); }
   catch (e) { storageOk = false; }
   $('warn').hidden = storageOk;
@@ -1442,6 +1488,26 @@ const sortedTopics = () => [...data.topics].sort((a, b) => coll.compare(a.name, 
 const sortedEntries = t => [...t.entries].sort((a, b) => coll.compare(a.title, b.title));
 const cur = () => data.topics.find(t => t.id === state.selectedId) || null;
 const doneCount = t => t.entries.filter(e => e.done).length;
+
+function fmtDuration(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`;
+}
+
+function updateTimer() {
+  const t = cur(), host = $('timer');
+  if (!t || !t.startedAt) { host.hidden = true; return; }
+  host.hidden = false;
+  const paused = !!t.pausedAt, done = !!t.finishedAt;
+  host.textContent = (done ? '⏱ ' : paused ? '⏸ ' : '⏱ ') + fmtDuration(timerElapsed(t));
+  host.classList.toggle('done', done);
+  host.classList.toggle('paused', paused);
+  host.disabled = done;
+  host.title = done ? 'Fertig: Zeit gestoppt' : paused ? 'Pausiert – zum Fortsetzen klicken' : 'Läuft – zum Pausieren klicken';
+  host.setAttribute('aria-label', host.title + ', ' + fmtDuration(timerElapsed(t)));
+}
 
 /* ---------- Dialog & Toast ---------- */
 function confirmDlg({ title, text, ok = 'OK', danger = false, extra = null }) {
@@ -1572,6 +1638,7 @@ async function resetChecks(t) {
   });
   if (!ok) return;
   t.entries.forEach(e => { e.done = false; });
+  t.startedAt = null;   // Timer zurück (syncTimer leert den Rest)
   save(); renderAll();
 }
 
@@ -1595,7 +1662,16 @@ function addEntry(t) {
   $('titleIn').focus();
 }
 
-function toggleEntry(e) { e.done = !e.done; save(); renderAll(); }
+function toggleEntry(t, e) {
+  e.done = !e.done;
+  if (e.done) {
+    if (!t.startedAt) t.startedAt = Date.now();
+    else if (t.pausedAt) { t.pausedTotal += Date.now() - t.pausedAt; t.pausedAt = null; }   // Abhaken setzt Pause fort
+    $('titleIn').value = '';      // nächste Suche sofort möglich
+  }
+  save(); renderAll();
+  if (e.done) $('titleIn').focus();
+}
 
 function deleteEntry(t, e) {
   t.entries = t.entries.filter(x => x !== e);
@@ -1621,7 +1697,8 @@ function renameEntry(t, e, val) {
 /* ---------- Rendern ---------- */
 function counter(t) {
   const n = doneCount(t), total = t.entries.length;
-  return { text: `${n}/${total}`, all: total > 0 && n === total };
+  const all = total > 0 && n === total;
+  return { text: `${n}/${total}`, all, part: n > 0 && !all };
 }
 
 function renderSide() {
@@ -1632,9 +1709,9 @@ function renderSide() {
   for (const t of list) {
     const c = counter(t);
     ul.append(el('li', {}, el('button', {
-      class: 'topic-item' + (t.id === state.selectedId ? ' active' : ''),
+      class: 'topic-item' + (t.id === state.selectedId ? ' active' : '') + (c.all ? ' complete' : c.part ? ' started' : ''),
       type: 'button', onclick: () => openTopic(t.id)
-    }, el('span', { class: 'name', text: t.name }), el('span', { class: 'counter' + (c.all ? ' all' : ''), text: c.text }))));
+    }, el('span', { class: 'name', text: t.name }), el('span', { class: 'counter' + (c.all ? ' all' : c.part ? ' part' : ''), text: c.text }))));
   }
 }
 
@@ -1653,7 +1730,8 @@ function renderMain() {
   const c = counter(t);
   const cEl = $('topicCount');
   cEl.textContent = c.text;
-  cEl.className = 'counter' + (c.all ? ' all' : '');
+  cEl.className = 'counter' + (c.all ? ' all' : c.part ? ' part' : '');
+  updateTimer();
   $('onlyDone').checked = state.onlyDone;
   $('resetChecks').disabled = doneCount(t) === 0;
 
@@ -1688,7 +1766,7 @@ function entryRow(t, e) {
   return el('li', { class: 'entry' + (e.done ? ' done' : ''), 'data-id': e.id },
     el('button', {
       class: 'check', type: 'button', text: '✓', 'aria-pressed': String(e.done),
-      'aria-label': (e.done ? 'Haken entfernen: ' : 'Abhaken: ') + e.title, onclick: () => toggleEntry(e)
+      'aria-label': (e.done ? 'Haken entfernen: ' : 'Abhaken: ') + e.title, onclick: () => toggleEntry(t, e)
     }),
     el('div', { class: 'body' }, titleEl, noteEl),
     e.done ? el('span', { class: 'tick', 'aria-hidden': 'true', text: '✓' }) : '',
@@ -1706,7 +1784,7 @@ function renderAll() {
 function exportData() {
   const out = {
     app: 'wer-nichts-wird-wird-nerd', version: 1, exportedAt: new Date().toISOString(),
-    topics: data.topics.map(t => ({ name: t.name, entries: t.entries.map(e => ({ title: e.title, note: e.note, done: e.done })) }))
+    topics: data.topics.map(t => ({ name: t.name, startedAt: t.startedAt, finishedAt: t.finishedAt, pausedAt: t.pausedAt, pausedTotal: t.pausedTotal, entries: t.entries.map(e => ({ title: e.title, note: e.note, done: e.done })) }))
   };
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
   const a = el('a', { href: URL.createObjectURL(blob), download: `nerd-listen-${new Date().toISOString().slice(0, 10)}.json` });
@@ -1756,6 +1834,7 @@ $('onlyDone').addEventListener('change', ev => { state.onlyDone = ev.target.chec
 $('resetChecks').addEventListener('click', () => { const t = cur(); if (t) resetChecks(t); });
 $('delTopic').addEventListener('click', () => { const t = cur(); if (t) deleteTopic(t); });
 $('back').addEventListener('click', goBack);
+$('timer').addEventListener('click', () => { const t = cur(); if (t) togglePause(t); });
 
 const menu = $('menu'), menuBtn = $('menuBtn');
 const setMenu = open => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
@@ -1779,6 +1858,7 @@ if (!cur()) {
 }
 save();
 renderAll();
+setInterval(updateTimer, 1000);
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
